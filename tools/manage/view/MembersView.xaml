@@ -1,0 +1,46 @@
+<UserControl x:Class="ManageLogin.tools.manage.view.MembersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:view="clr-namespace:ManageLogin.tools.manage.view"
+             mc:Ignorable="d"
+             d:DesignHeight="600" d:DesignWidth="1100">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ManageResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- Trạng thái rỗng: chưa có thành viên nào -->
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
+        <view:EmptyStateIllustration HorizontalAlignment="Center" Margin="0,0,0,20"/>
+
+        <TextBlock Text="Nhóm của bạn chưa có thành viên nào" FontSize="18" FontWeight="Bold"
+                   Foreground="{StaticResource MvDarkTextBrush}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,0,0,8"/>
+
+        <TextBlock FontSize="13" Foreground="{StaticResource MvMutedTextBrush}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,18"
+                   Text="Mỗi thành viên đăng nhập bằng tài khoản riêng và chỉ thấy những hồ sơ bạn giao cho họ. Thêm người đầu tiên để bắt đầu chia việc."/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12">
+            <Button Style="{StaticResource MvPrimaryButtonStyle}" Command="{Binding AddMemberCommand}" Margin="0,0,10,0">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="13" Margin="0,0,6,0"/>
+                    <TextBlock Text="Thêm thành viên"/>
+                </StackPanel>
+            </Button>
+            <Button Style="{StaticResource MvSecondaryButtonStyle}" Command="{Binding LimitLoginIpCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontSize="13" Margin="0,0,6,0"/>
+                    <TextBlock Text="Giới hạn IP đăng nhập"/>
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
+        <TextBlock FontSize="12" Foreground="{StaticResource MvMutedTextBrush}" TextWrapping="Wrap" TextAlignment="Center"
+                   Text="Chỉ IP trong danh sách mới đăng nhập được. Đặt trước thì thành viên thêm sau tự có."/>
+    </StackPanel>
+</UserControl>

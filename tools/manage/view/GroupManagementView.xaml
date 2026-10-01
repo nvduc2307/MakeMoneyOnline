@@ -1,0 +1,188 @@
+<UserControl x:Class="ManageLogin.tools.manage.view.GroupManagementView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="600" d:DesignWidth="1100">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ManageResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Thanh công cụ -->
+        <Grid Grid.Row="0" Margin="16,12,16,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <Button Style="{StaticResource MvPrimaryButtonStyle}" Command="{Binding CreateGroupCommand}" Margin="0,0,8,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Tạo nhóm mới" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource MvSecondaryButtonStyle}" Command="{Binding DeleteGroupCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Xóa" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Border Background="{StaticResource MvInputBg}" CornerRadius="8" Padding="10,6" Width="220" Margin="0,0,8,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                   Foreground="{StaticResource MvMutedTextBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" Background="Transparent" BorderThickness="0" VerticalContentAlignment="Center"
+                                 FontSize="12" Foreground="{StaticResource MvDarkTextBrush}"
+                                 Text="{Binding GroupSearchKeyword, UpdateSourceTrigger=PropertyChanged}"/>
+                    </Grid>
+                </Border>
+
+                <TextBlock Text="Xếp theo" FontSize="12" Foreground="{StaticResource MvMutedTextBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <ComboBox Style="{StaticResource MvComboBoxStyle}" Width="90" Margin="0,0,8,0"
+                          SelectedValuePath="Content" SelectedValue="{Binding GroupSortField}">
+                    <ComboBoxItem Content="ID"/>
+                    <ComboBoxItem Content="Tên"/>
+                    <ComboBoxItem Content="Ngày tạo"/>
+                </ComboBox>
+
+                <Button Style="{StaticResource MvIconButtonStyle}" Command="{Binding ReverseGroupSortCommand}" ToolTip="Đảo thứ tự">
+                    <TextBlock Text="&#xE8CB;" Style="{StaticResource MvIconStyle}"/>
+                </Button>
+                <Button Style="{StaticResource MvIconButtonStyle}" Command="{Binding RefreshGroupsCommand}" ToolTip="Làm mới">
+                    <TextBlock Text="&#xE72C;" Style="{StaticResource MvIconStyle}"/>
+                </Button>
+                <Button Style="{StaticResource MvIconButtonStyle}" Command="{Binding GroupSettingsCommand}" ToolTip="Cài đặt cột">
+                    <TextBlock Text="&#xE713;" Style="{StaticResource MvIconStyle}"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Bảng danh sách nhóm -->
+        <DataGrid Grid.Row="1" Margin="16,0,16,0"
+                  ItemsSource="{Binding GroupsView}"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  CanUserDeleteRows="False"
+                  CanUserResizeRows="False"
+                  IsReadOnly="True"
+                  HeadersVisibility="Column"
+                  RowHeaderWidth="0"
+                  GridLinesVisibility="Horizontal"
+                  HorizontalGridLinesBrush="{StaticResource MvBorderBrush}"
+                  Background="Transparent"
+                  BorderThickness="0"
+                  RowBackground="Transparent"
+                  AlternatingRowBackground="Transparent"
+                  SelectionMode="Extended"
+                  SelectionUnit="FullRow">
+            <DataGrid.Columns>
+
+                <DataGridTemplateColumn Width="46" CanUserResize="False">
+                    <DataGridTemplateColumn.Header>
+                        <CheckBox IsThreeState="True"
+                                  IsChecked="{Binding DataContext.IsAllGroupsSelected, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                    </DataGridTemplateColumn.Header>
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <DataGridTextColumn Header="ID" Width="0.6*" MinWidth="50" Binding="{Binding Id}"/>
+
+                <DataGridTextColumn Header="Tên" Width="*" MinWidth="160" Binding="{Binding Name}">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{StaticResource MvPrimaryBrush}"/>
+                            <Setter Property="VerticalAlignment" Value="Center"/>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+
+                <DataGridTextColumn Header="Số Profile" Width="0.8*" MinWidth="80" Binding="{Binding ProfileCount}"/>
+
+                <DataGridTemplateColumn Header="Thành viên" Width="0.8*" MinWidth="80">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource MvIconButtonStyle}"
+                                    Command="{Binding DataContext.GroupMembersCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}" ToolTip="Thành viên nhóm">
+                                <TextBlock Text="&#xE716;" Style="{StaticResource MvIconStyle}"/>
+                            </Button>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <DataGridTextColumn Header="Ngày tạo" Width="*" MinWidth="110" Binding="{Binding CreatedAtDisplay}"/>
+
+                <DataGridTemplateColumn Width="50" CanUserResize="False">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource MvIconButtonStyle}" HorizontalAlignment="Center"
+                                    Command="{Binding DataContext.ModifyGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}" ToolTip="Sửa nhóm">
+                                <TextBlock Text="&#xE70F;" Style="{StaticResource MvIconStyle}"/>
+                            </Button>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Chân trang: tổng số / phân trang -->
+        <Grid Grid.Row="2" Margin="16,10,16,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource MvMutedTextBrush}">
+                <Run Text="Tất cả: "/>
+                <Run Text="{Binding GroupTotalCount, Mode=OneWay}" Foreground="{StaticResource MvDarkTextBrush}" FontWeight="Medium"/>
+            </TextBlock>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Style="{StaticResource MvIconButtonStyle}" Command="{Binding GroupPrevPageCommand}" Margin="0,0,6,0">
+                    <TextBlock Text="&#xE76B;" Style="{StaticResource MvIconStyle}"/>
+                </Button>
+                <Border Background="{StaticResource MvPrimarySoftBrush}" BorderBrush="{StaticResource MvPrimaryBrush}" BorderThickness="1"
+                        CornerRadius="6" Width="30" Height="30" Margin="0,0,6,0">
+                    <TextBlock Text="{Binding GroupCurrentPage}" FontSize="12" Foreground="{StaticResource MvPrimaryBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <Button Style="{StaticResource MvIconButtonStyle}" Command="{Binding GroupNextPageCommand}" Margin="0,0,10,0">
+                    <TextBlock Text="&#xE76C;" Style="{StaticResource MvIconStyle}"/>
+                </Button>
+                <ComboBox Style="{StaticResource MvComboBoxStyle}" Width="90"
+                          SelectedValuePath="Content" SelectedValue="{Binding GroupPageSize}">
+                    <ComboBoxItem Content="10 / trang"/>
+                    <ComboBoxItem Content="20 / trang"/>
+                    <ComboBoxItem Content="50 / trang"/>
+                </ComboBox>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

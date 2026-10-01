@@ -1,0 +1,358 @@
+<UserControl x:Class="ManageLogin.tools.reSearch.view.AnalysisPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="300" d:DesignWidth="400">
+
+    <UserControl.Resources>
+        <Style x:Key="PanelButton" TargetType="Button">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="#1F6FEB" CornerRadius="3" Padding="16,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1857C4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Tiêu đề dạng link: chữ đậm, gạch chân + xanh khi rê chuột -->
+        <Style x:Key="TitleLink" TargetType="Hyperlink">
+            <Setter Property="Foreground" Value="#111827"/>
+            <Setter Property="TextDecorations" Value="None"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="#1F6FEB"/>
+                    <Setter Property="TextDecorations" Value="Underline"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Nút copy (icon); Tag = nội dung cần copy -->
+        <Style x:Key="CopyButton" TargetType="Button">
+            <Setter Property="Content" Value="&#xE8C8;"/>
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="#9CA3AF"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#EAF1FE"/>
+                                <Setter Property="Foreground" Value="#1F6FEB"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Ô nhập: cùng thiết kế ô tìm kiếm của cửa sổ ReSearch (nền trắng, viền xanh nhạt bo 3, viền xanh khi focus), không có icon -->
+        <Style x:Key="InputBoxStyle" TargetType="TextBox">
+            <Setter Property="Foreground" Value="#111827"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Bd" Background="White" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="3">
+                            <Grid>
+                                <TextBlock x:Name="Hint" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Foreground="#6B7280"
+                                           VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False" Visibility="Collapsed"/>
+                                <!-- TextBox không tự rút gọn chữ: khi không focus, hiện bản TextBlock có dấu … ở cuối và làm mờ phần soạn thảo -->
+                                <ScrollViewer x:Name="PART_ContentHost" Margin="12,0,10,0" VerticalAlignment="Center" Opacity="0"/>
+                                <TextBlock x:Name="Ellipsis" Text="{Binding Text, RelativeSource={RelativeSource TemplatedParent}}"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="12,0,10,0" IsHitTestVisible="False"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter TargetName="Hint" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#1F6FEB"/>
+                                <Setter TargetName="PART_ContentHost" Property="Opacity" Value="1"/>
+                                <Setter TargetName="Ellipsis" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Nút tìm trên Etsy (icon kính lúp), cùng kiểu nút copy; Tag = title cần tìm -->
+        <Style x:Key="SearchButton" TargetType="Button" BasedOn="{StaticResource CopyButton}">
+            <Setter Property="Content" Value="&#xE721;"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Tiêu đề panel -->
+        <Border Grid.Row="0" Height="48" Padding="20,0" BorderBrush="#E5E7EB" BorderThickness="0,0,0,1">
+            <Grid>
+            <StackPanel VerticalAlignment="Center" Margin="0,0,36,0">
+                <TextBlock FontSize="14" FontWeight="Bold" Foreground="#111827">
+                    <Run Text="Phân tích title"/><Run Text=" · " Foreground="#9CA3AF"/><Run Text="{Binding PlatformName, Mode=OneWay}" Foreground="#6B7280" FontWeight="SemiBold"/>
+                </TextBlock>
+                <TextBlock Text="{Binding Settings.Summary}" FontSize="11" Foreground="#9CA3AF"/>
+            </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0">
+                <ProgressBar IsIndeterminate="True" Height="2" BorderThickness="0" Foreground="#1F6FEB" Background="Transparent">
+                    <ProgressBar.Style>
+                        <Style TargetType="ProgressBar">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsLoading}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ProgressBar.Style>
+                </ProgressBar>
+                <!-- Ô nhập title/từ khóa: tự điền khi bấm Analyze ở một product, hoặc gõ tự do rồi Enter / bấm Phân tích -->
+                <Grid Margin="20,12,20,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Style="{StaticResource InputBoxStyle}" Tag="Nhập title hoặc từ khóa để phân tích..."
+                             Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="NoWrap" AcceptsReturn="False"
+                             Height="36">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Return" Command="{Binding AnalyzeInputCommand}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                        <!-- Phân tích nội dung trong ô -->
+                        <Button Command="{Binding AnalyzeInputCommand}" ToolTip="Phân tích" VerticalAlignment="Center">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource CopyButton}">
+                                    <Setter Property="Content" Value="&#xE9D9;"/>
+                                    <Setter Property="Foreground" Value="#1F6FEB"/>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Style="{StaticResource CopyButton}" Tag="{Binding InputText}" Click="Copy_Click" ToolTip="Copy nội dung" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                        <Button Style="{StaticResource SearchButton}" Tag="{Binding InputText}" Click="SearchEtsy_Click" ToolTip="Tìm trên Etsy" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                        <!-- Hai nút dưới luôn hiện; không có link, hoặc người dùng đã sửa/nhập nội dung khác trong ô, thì mờ và không bấm được -->
+                        <Button Click="OpenTitleLink_Click" ToolTip="Mở trang chi tiết trên web" VerticalAlignment="Center" Margin="2,0,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource CopyButton}">
+                                    <Setter Property="Content" Value="&#xE8A7;"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasLink}" Value="False">
+                                            <Setter Property="IsEnabled" Value="False"/>
+                                            <Setter Property="Opacity" Value="0.35"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Tag="{Binding TitleUrlText}" Click="Copy_Click" ToolTip="Copy link" VerticalAlignment="Center" Margin="2,0,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource CopyButton}">
+                                    <Setter Property="Content" Value="&#xE71B;"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasLink}" Value="False">
+                                            <Setter Property="IsEnabled" Value="False"/>
+                                            <Setter Property="Opacity" Value="0.35"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding Error}" Foreground="#EF4444" FontSize="12" TextWrapping="Wrap" Margin="20,0,20,8">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Visible"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Error}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+
+                <!-- Chưa có API key -->
+                <StackPanel Margin="20,4,20,12">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding NeedsKey}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Text="Chưa có API key cho nhà cung cấp AI đang chọn." Foreground="#6B7280" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                    <Button Content="Mở Settings" Style="{StaticResource PanelButton}" HorizontalAlignment="Left" Click="OpenSettings_Click"/>
+                </StackPanel>
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Lines}" Margin="20,0,20,16" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,2,0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Background="{Binding Background}" CornerRadius="3" HorizontalAlignment="Left">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Padding" Value="0"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsBlock}" Value="True">
+                                                    <Setter Property="Padding" Value="8,3"/>
+                                                </DataTrigger>
+                                                <!-- Tiêu đề mục được vẽ riêng ở StackPanel bên dưới (kèm nút copy ngay cạnh chữ) -->
+                                                <DataTrigger Binding="{Binding IsHeading}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock TextWrapping="Wrap" LineHeight="20" Foreground="{Binding Foreground}">
+                                        <Run Text="{Binding Text, Mode=OneWay}"/>
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsBold}" Value="True">
+                                                        <Setter Property="FontWeight" Value="Bold"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsHeading}" Value="True">
+                                                        <Setter Property="FontWeight" Value="Bold"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Border>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="6,0,0,0">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsHeading}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <Button Style="{StaticResource CopyButton}" Tag="{Binding CopyText}" Click="Copy_Click" ToolTip="Copy">
+                                        <Button.Visibility>
+                                            <Binding Path="CanCopy">
+                                                <Binding.Converter>
+                                                    <BooleanToVisibilityConverter/>
+                                                </Binding.Converter>
+                                            </Binding>
+                                        </Button.Visibility>
+                                    </Button>
+                                    <Button Style="{StaticResource SearchButton}" Tag="{Binding CopyText}" Click="SearchEtsy_Click"
+                                            ToolTip="Tìm title này trên Etsy" Margin="2,0,0,0">
+                                        <Button.Visibility>
+                                            <Binding Path="CanSearch">
+                                                <Binding.Converter>
+                                                    <BooleanToVisibilityConverter/>
+                                                </Binding.Converter>
+                                            </Binding>
+                                        </Button.Visibility>
+                                    </Button>
+                                </StackPanel>
+
+                                <!-- Dòng tiêu đề mục: chữ đậm (tô màu nếu là mục rủi ro) và nút copy nội dung mục đặt ngay sau chữ -->
+                                <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,12,0,2">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsHeading}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <Border Background="{Binding Background}" CornerRadius="3" VerticalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Padding" Value="0"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsBlock}" Value="True">
+                                                        <Setter Property="Padding" Value="8,3"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding Text}" FontWeight="Bold" LineHeight="20" Foreground="{Binding Foreground}"/>
+                                    </Border>
+                                    <Button Style="{StaticResource CopyButton}" Tag="{Binding CopyText}" Click="Copy_Click"
+                                            ToolTip="Copy nội dung mục này" VerticalAlignment="Center" Margin="6,0,0,0">
+                                        <Button.Visibility>
+                                            <Binding Path="CanCopy">
+                                                <Binding.Converter>
+                                                    <BooleanToVisibilityConverter/>
+                                                </Binding.Converter>
+                                            </Binding>
+                                        </Button.Visibility>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Chưa phân tích -->
+            <TextBlock Grid.Row="1" Text="Bấm nút Analyze cạnh title một product, hoặc nhập title/từ khóa bất kỳ ở ô trên rồi bấm Phân tích."
+                       Foreground="#6B7280" TextWrapping="Wrap" TextAlignment="Center"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="260" IsHitTestVisible="False">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Title}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+    </Grid>
+</UserControl>

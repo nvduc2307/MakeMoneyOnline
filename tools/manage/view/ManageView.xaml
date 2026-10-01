@@ -1,0 +1,207 @@
+<Window x:Class="ManageLogin.tools.manage.view.ManageView"
+        x:Name="RootWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:view="clr-namespace:ManageLogin.tools.manage.view"
+        xmlns:common="clr-namespace:ManageLogin.tools.common.view"
+        mc:Ignorable="d"
+        Title="ManageLogin" Height="760" Width="1360"
+        WindowStartupLocation="CenterScreen"
+        WindowState="Maximized"
+        Background="{StaticResource CardBackgroundBrush}"
+        d:DesignHeight="760" d:DesignWidth="1360">
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ManageResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Thanh menu giả lập của ứng dụng gốc (chỉ hiển thị, chưa gắn chức năng) -->
+        <Menu Grid.Row="0" Background="White" BorderBrush="{StaticResource MvBorderBrush}" BorderThickness="0,0,0,1" Padding="6,2">
+            <MenuItem Header="File"/>
+            <MenuItem Header="Edit"/>
+            <MenuItem Header="View"/>
+            <MenuItem Header="Window"/>
+            <MenuItem Header="Help"/>
+        </Menu>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="230"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ================= SIDEBAR ================= -->
+            <Border Grid.Column="0" Background="{StaticResource MvSidebarBg}" BorderBrush="{StaticResource MvBorderBrush}" BorderThickness="0,0,1,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Logo -->
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="18,18,18,10">
+                        <Border Background="{StaticResource MvPrimaryBrush}" CornerRadius="6" Width="26" Height="26" Margin="0,0,8,0">
+                            <Path Data="M 5,5 L 20,10 L 10,25 Z" Fill="White" Stretch="Uniform" Width="10" Height="12"/>
+                        </Border>
+                        <TextBlock Text="Manage Login" FontWeight="Bold" FontSize="15" Foreground="{StaticResource MvDarkTextBrush}" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Danh sách điều hướng -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding NavItems}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource NavItemButtonStyle}"
+                                            Command="{Binding DataContext.SelectNavCommand, ElementName=RootWindow}"
+                                            CommandParameter="{Binding}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding Icon}" Style="{StaticResource MvIconStyle}" Margin="0,0,10,0"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Grid.Column="2" Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="9" VerticalAlignment="Center"
+                                                       Visibility="{Binding HasSubmenu, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                            <Ellipse Grid.Column="2" Width="8" Height="8" Fill="{StaticResource MvGreenDotBrush}"
+                                                     Visibility="{Binding ShowStatusDot, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <!-- Người dùng + tiện ích dưới cùng -->
+                    <StackPanel Grid.Row="2" Margin="12,8,12,14">
+                        <Border BorderBrush="{StaticResource MvBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="26" Height="26" CornerRadius="13" Background="{StaticResource MvPrimarySoftBrush}">
+                                    <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="{StaticResource MvPrimaryBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="nvduc2307" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"
+                                           Foreground="{StaticResource MvDarkTextBrush}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Column="2" Text="&#xE7B3;" Style="{StaticResource MvIconStyle}" FontSize="12" Margin="4,0"/>
+                                <TextBlock Grid.Column="3" Text="&#xE76C;" Style="{StaticResource MvIconStyle}" FontSize="10"/>
+                            </Grid>
+                        </Border>
+
+                        <UniformGrid Rows="1" Margin="0,8,0,0">
+                            <Button Style="{StaticResource MvIconButtonStyle}" ToolTip="Ngôn ngữ">
+                                <TextBlock Text="VI" FontSize="11" FontWeight="SemiBold"/>
+                            </Button>
+                            <Button Style="{StaticResource MvIconButtonStyle}" Command="{Binding OpenSettingsCommand}" ToolTip="Cài đặt">
+                                <TextBlock Text="&#xE713;" Style="{StaticResource MvIconStyle}"/>
+                            </Button>
+                            <Button Style="{StaticResource MvIconButtonStyle}" ToolTip="Giao diện">
+                                <TextBlock Text="&#xE706;" Style="{StaticResource MvIconStyle}"/>
+                            </Button>
+                            <Button Style="{StaticResource MvIconButtonStyle}" Command="{Binding RefreshCommand}" ToolTip="Đồng bộ">
+                                <TextBlock Text="&#xE72C;" Style="{StaticResource MvIconStyle}"/>
+                            </Button>
+                            <Button Style="{StaticResource MvIconButtonStyle}" ToolTip="Thu gọn">
+                                <TextBlock Text="&#xE700;" Style="{StaticResource MvIconStyle}"/>
+                            </Button>
+                        </UniformGrid>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ================= NỘI DUNG CHÍNH ================= -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Thanh tab dùng chung: mỗi mục menu đã mở là một tab, click vào tab để chuyển, đóng bằng nút x
+                     (ẩn nút x khi chỉ còn 1 tab) -->
+                <Border Grid.Row="0" Background="{StaticResource MvDisabledBg}" BorderBrush="{StaticResource MvBorderBrush}" BorderThickness="0,0,0,1">
+                    <ItemsControl ItemsSource="{Binding OpenTabs}" Margin="12,8,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="8,8,0,0" Margin="0,0,6,0">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{StaticResource MvDisabledBg}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                    <Setter Property="Background" Value="White"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel Orientation="Horizontal" Margin="4,4,4,0">
+                                        <Button Style="{StaticResource MvTabButtonStyle}"
+                                                Command="{Binding DataContext.SelectTabCommand, ElementName=RootWindow}"
+                                                CommandParameter="{Binding}"
+                                                PreviewMouseDown="TabButton_PreviewMouseDown">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Icon}" FontFamily="Segoe MDL2 Assets" FontSize="13" Margin="0,0,8,0"/>
+                                                <TextBlock Text="{Binding Label}" FontSize="13"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Style="{StaticResource MvIconButtonStyle}" Width="22" Height="22" Margin="2,0,4,0"
+                                                Command="{Binding DataContext.CloseTabCommand, ElementName=RootWindow}"
+                                                CommandParameter="{Binding}"
+                                                Visibility="{Binding DataContext.CanCloseTabs, ElementName=RootWindow, Converter={StaticResource BoolToVisibilityConverter}}">
+                                            <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="9"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+
+                <Grid Grid.Row="1">
+
+                <!-- Nội dung từng tab được tách thành UserControl riêng (xem tools/manage/view) để dễ quản lý.
+                     Mỗi UserControl chỉ hiện khi ActiveTab.ContentKey khớp với khoá tương ứng (đặt ở NavItem.ContentKey). -->
+                <view:ProfileManagementView Visibility="{Binding ActiveTab.ContentKey, Converter={StaticResource StringEqualsToVisibilityConverter}, ConverterParameter=profile, FallbackValue=Collapsed}"/>
+                <view:GroupManagementView Visibility="{Binding ActiveTab.ContentKey, Converter={StaticResource StringEqualsToVisibilityConverter}, ConverterParameter=groups, FallbackValue=Collapsed}"/>
+                <view:TwoFactorView Visibility="{Binding ActiveTab.ContentKey, Converter={StaticResource StringEqualsToVisibilityConverter}, ConverterParameter=2fa, FallbackValue=Collapsed}"/>
+                <view:RotatingProxyView Visibility="{Binding ActiveTab.ContentKey, Converter={StaticResource StringEqualsToVisibilityConverter}, ConverterParameter=rotating-proxy, FallbackValue=Collapsed}"/>
+                <view:CreateIpv6ProxyView Visibility="{Binding ActiveTab.ContentKey, Converter={StaticResource StringEqualsToVisibilityConverter}, ConverterParameter=ipv6-proxy, FallbackValue=Collapsed}"/>
+                <view:DcomProxyView Visibility="{Binding ActiveTab.ContentKey, Converter={StaticResource StringEqualsToVisibilityConverter}, ConverterParameter=dcom-5g, FallbackValue=Collapsed}"/>
+                <view:ExtensionsView Visibility="{Binding ActiveTab.ContentKey, Converter={StaticResource StringEqualsToVisibilityConverter}, ConverterParameter=extensions, FallbackValue=Collapsed}"/>
+                <view:MembersView Visibility="{Binding ActiveTab.ContentKey, Converter={StaticResource StringEqualsToVisibilityConverter}, ConverterParameter=members, FallbackValue=Collapsed}"/>
+                <view:MailOAuthView Visibility="{Binding ActiveTab.ContentKey, Converter={StaticResource StringEqualsToVisibilityConverter}, ConverterParameter=mail-oauth2, FallbackValue=Collapsed}"/>
+                <view:ActivityLogView Visibility="{Binding ActiveTab.ContentKey, Converter={StaticResource StringEqualsToVisibilityConverter}, ConverterParameter=activity-log, FallbackValue=Collapsed}"/>
+                <view:PlaceholderView Visibility="{Binding ActiveTab.ContentKey, Converter={StaticResource StringEqualsToVisibilityConverter}, ConverterParameter=placeholder, FallbackValue=Collapsed}"/>
+
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <!-- Toast dùng chung cho toàn ứng dụng (tools/common/view/ToastHost.xaml): đè lên cả cửa sổ,
+             hiển thị bất kể đang ở tab nào. Gọi ToastService.Instance.Success()/Error() từ ViewModel để dùng. -->
+        <common:ToastHost Grid.RowSpan="2"/>
+    </Grid>
+</Window>

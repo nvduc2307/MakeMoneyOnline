@@ -1,0 +1,131 @@
+<UserControl x:Class="ManageLogin.tools.manage.view.RotatingProxyView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="600" d:DesignWidth="1100">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ManageResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- DataContext đặt trên Grid con (không phải trên UserControl) để không phá Visibility
+         mà ManageView.xaml gán từ bên ngoài lên chính UserControl này. -->
+    <Grid DataContext="{Binding RotatingProxyService}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Thanh trạng thái dịch vụ -->
+        <Grid Grid.Row="0" Margin="20,16,20,16">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Text="Trạng thái dịch vụ:" FontSize="12" Foreground="{StaticResource MvMutedTextBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <Ellipse Style="{StaticResource MvServiceStatusDotStyle}" Margin="0,0,6,0"/>
+                <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="{StaticResource MvDarkTextBrush}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                <Button Style="{StaticResource MvPrimaryButtonStyle}" Command="{Binding ToggleCommand}" Margin="0,0,8,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="13" Margin="0,0,6,0"/>
+                        <TextBlock Text="{Binding ToggleButtonText}"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource MvIconButtonStyle}" Margin="0,0,4,0">
+                    <TextBlock Text="&#xE72C;" Style="{StaticResource MvIconStyle}"/>
+                </Button>
+                <Button Style="{StaticResource MvIconButtonStyle}">
+                    <TextBlock Text="&#xE713;" Style="{StaticResource MvIconStyle}"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Các thẻ mô tả tính năng -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="20,0,20,20">
+            <UniformGrid Columns="3" Rows="2">
+
+                <Border Style="{StaticResource MvInfoCardStyle}" Margin="0,0,12,12">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="&#xE80A;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{StaticResource MvPrimaryBrush}" Margin="0,0,8,0"/>
+                            <TextBlock Text="Gộp nhiều proxy thành một" FontWeight="Bold" FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource MvDarkTextBrush}"/>
+                        </StackPanel>
+                        <TextBlock FontSize="12" Foreground="{StaticResource MvMutedTextBrush}" TextWrapping="Wrap" LineHeight="18"
+                                   Text="Có bao nhiêu proxy cũng gộp lại thành một địa chỉ duy nhất. App tự luân phiên dùng từng proxy theo cách bạn cài đặt."/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource MvInfoCardStyle}" Margin="0,0,12,12">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{StaticResource MvPrimaryBrush}" Margin="0,0,8,0"/>
+                            <TextBlock Text="Tự đổi proxy sau mỗi lần truy cập" FontWeight="Bold" FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource MvDarkTextBrush}"/>
+                        </StackPanel>
+                        <TextBlock FontSize="12" Foreground="{StaticResource MvMutedTextBrush}" TextWrapping="Wrap" LineHeight="18"
+                                   Text="Cứ mỗi lần truy cập, app lại dùng một proxy khác trong danh sách. Hợp với việc lấy dữ liệu hoặc kiểm tra số lượng lớn: chia tải đều và giảm nguy cơ bị chặn vì truy cập quá nhiều từ một IP."/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource MvInfoCardStyle}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{StaticResource MvPrimaryBrush}" Margin="0,0,8,0"/>
+                            <TextBlock Text="Chỉ đổi proxy khi bạn muốn (qua link)" FontWeight="Bold" FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource MvDarkTextBrush}"/>
+                        </StackPanel>
+                        <TextBlock FontSize="12" Foreground="{StaticResource MvMutedTextBrush}" TextWrapping="Wrap" LineHeight="18"
+                                   Text="IP giữ nguyên cho đến khi bạn chủ động đổi: bấm nút đổi ngay trong app, hoặc cho script của bạn tự gọi đường link riêng của nhóm này. Thời điểm đổi IP là do bạn quyết định."/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource MvInfoCardStyle}" Margin="0,0,12,0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="&#xE83D;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{StaticResource MvPrimaryBrush}" Margin="0,0,8,0"/>
+                            <TextBlock Text="Tự chọn DNS (chống lộ vị trí)" FontWeight="Bold" FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource MvDarkTextBrush}"/>
+                        </StackPanel>
+                        <TextBlock FontSize="12" Foreground="{StaticResource MvMutedTextBrush}" TextWrapping="Wrap" LineHeight="18"
+                                   Text="Cho phép bạn tự chọn DNS (dịch vụ tra tên website) khi dùng proxy loại SOCKS5. Việc này tránh để lộ vị trí thật qua nhà mạng của bạn và giữ cho vùng địa lý luôn khớp với IP đang dùng."/>
+
+                        <!-- Áp dụng cho mọi hồ sơ dùng proxy SOCKS5 khi dịch vụ Xoay Proxy đang bật (nút "Bật lên"
+                             ở đầu trang) - xem ManageViewModel.SelectedDnsProvider/ChromeLauncherService.AppendDnsArguments. -->
+                        <ComboBox Style="{StaticResource MvComboBoxStyle}" Margin="0,10,0,0" HorizontalAlignment="Stretch"
+                                  ItemsSource="{Binding DataContext.DnsProviderOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                  SelectedItem="{Binding DataContext.SelectedDnsProvider, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        <TextBox Style="{StaticResource MvTextBoxStyle}" Margin="0,8,0,0"
+                                 Text="{Binding DataContext.CustomDnsHost, RelativeSource={RelativeSource AncestorType=UserControl}, UpdateSourceTrigger=PropertyChanged}"
+                                 Visibility="{Binding DataContext.IsCustomDnsSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <TextBlock Text="Nhập host/IP DNS-over-HTTPS, vd: dns.quad9.net hoặc 9.9.9.9" FontSize="10.5"
+                                   Foreground="{StaticResource MvMutedTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Visibility="{Binding DataContext.IsCustomDnsSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource MvInfoCardStyle}" Margin="0,0,12,0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="&#xE783;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{StaticResource MvPrimaryBrush}" Margin="0,0,8,0"/>
+                            <TextBlock Text="Chặn bớt website (tiết kiệm proxy)" FontWeight="Bold" FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource MvDarkTextBrush}"/>
+                        </StackPanel>
+                        <TextBlock FontSize="12" Foreground="{StaticResource MvMutedTextBrush}" TextWrapping="Wrap" LineHeight="18"
+                                   Text="Chặn các website tốn dung lượng (quảng cáo, mã theo dõi...) không cho đi qua proxy. Nhờ vậy đỡ tốn dung lượng proxy trả phí và trang web tải nhanh hơn."/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource MvInfoCardStyle}" Margin="0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="&#xE8AB;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{StaticResource MvPrimaryBrush}" Margin="0,0,8,0"/>
+                            <TextBlock Text="Cho một số website đi thẳng (nhanh hơn)" FontWeight="Bold" FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource MvDarkTextBrush}"/>
+                        </StackPanel>
+                        <TextBlock FontSize="12" Foreground="{StaticResource MvMutedTextBrush}" TextWrapping="Wrap" LineHeight="18"
+                                   Text="Cho các website nội bộ hoặc tin cậy đi thẳng ra mạng thật, không cần qua proxy. Giúp những dịch vụ không cần giấu IP chạy nhanh hơn, ít giật lag."/>
+                    </StackPanel>
+                </Border>
+
+            </UniformGrid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

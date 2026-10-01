@@ -1,0 +1,152 @@
+<UserControl x:Class="ManageLogin.tools.manage.view.CreateIpv6ProxyView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="700" d:DesignWidth="1100">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ManageResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- DataContext đặt trên Grid con (không phải trên UserControl) để không phá Visibility
+         mà ManageView.xaml gán từ bên ngoài lên chính UserControl này. -->
+    <Grid DataContext="{Binding Ipv6ProxyService}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Thanh trạng thái dịch vụ + tìm kiếm -->
+        <Grid Grid.Row="0" Margin="20,16,20,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <TextBlock Text="Trạng thái dịch vụ:" FontSize="12" Foreground="{StaticResource MvMutedTextBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <Ellipse Style="{StaticResource MvServiceStatusDotStyle}" Margin="0,0,6,0"/>
+                <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="{StaticResource MvDarkTextBrush}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                <Button Style="{StaticResource MvPrimaryButtonStyle}" Command="{Binding ToggleCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="13" Margin="0,0,6,0"/>
+                        <TextBlock Text="{Binding ToggleButtonText}"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Border Background="{StaticResource MvInputBg}" CornerRadius="8" Padding="10,6" Width="200" Margin="0,0,8,0">
+                    <TextBox Background="Transparent" BorderThickness="0" VerticalContentAlignment="Center" FontSize="12"
+                             Foreground="{StaticResource MvDarkTextBrush}"/>
+                </Border>
+                <TextBlock Text="Xếp theo" FontSize="12" Foreground="{StaticResource MvMutedTextBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <ComboBox Width="80" Margin="0,0,8,0" SelectedIndex="0">
+                    <ComboBoxItem Content="#ID"/>
+                </ComboBox>
+                <Button Style="{StaticResource MvIconButtonStyle}" Margin="0,0,4,0">
+                    <TextBlock Text="&#xE8CB;" Style="{StaticResource MvIconStyle}"/>
+                </Button>
+                <Button Style="{StaticResource MvIconButtonStyle}" Margin="0,0,4,0">
+                    <TextBlock Text="&#xE72C;" Style="{StaticResource MvIconStyle}"/>
+                </Button>
+                <Button Style="{StaticResource MvIconButtonStyle}">
+                    <TextBlock Text="&#xE713;" Style="{StaticResource MvIconStyle}"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="20,0,20,20">
+            <StackPanel MaxWidth="900" HorizontalAlignment="Left">
+
+                <Border Style="{StaticResource MvInfoCardStyle}" Background="{StaticResource MvInfoSoftBg}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="22" Height="22" CornerRadius="11" Background="{StaticResource MvInfoBrush}" Margin="0,2,12,0" VerticalAlignment="Top">
+                            <TextBlock Text="i" FontWeight="Bold" FontSize="13" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Proxy IPv6 là gì?" FontWeight="Bold" FontSize="14" Foreground="{StaticResource MvDarkTextBrush}" Margin="0,0,0,6"/>
+                            <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource MvDarkTextBrush}" LineHeight="20"
+                                       Text="Tạo không giới hạn proxy IPv6 miễn phí và siêu sạch ngay từ mạng LAN hoặc VPS của bạn, mỗi proxy một IP riêng. Rất hợp để quản lý nhiều tài khoản, hay chạy các tác vụ tự động cần nhiều IP sạch."/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource MvInfoCardStyle}" Background="{StaticResource MvSuccessSoftBg}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="22" Height="22" CornerRadius="11" Background="{StaticResource MvSuccessBrush}" Margin="0,2,12,0" VerticalAlignment="Top">
+                            <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Bắt đầu thế nào" FontWeight="Bold" FontSize="14" Foreground="{StaticResource MvDarkTextBrush}" Margin="0,0,0,6"/>
+                            <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource MvDarkTextBrush}" LineHeight="22">
+                                1. Nhấn "Bật lên" để bật service (cần quyền quản trị viên).<LineBreak/>
+                                2. Nhấn "Thêm" để tạo proxy từ dải IPv6 của bạn.<LineBreak/>
+                                3. Copy địa chỉ proxy rồi gán vào trình duyệt, kịch bản tự động hoặc bất kỳ ứng dụng nào.<LineBreak/>
+                                4. Dùng "Đổi IP" để xoay sang địa chỉ mới bất cứ lúc nào bạn cần.
+                            </TextBlock>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource MvInfoCardStyle}" Background="{StaticResource MvWarningSoftBg}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="22" Height="22" CornerRadius="11" Background="{StaticResource MvWarningBrush}" Margin="0,2,12,0" VerticalAlignment="Top">
+                            <TextBlock Text="!" FontWeight="Bold" FontSize="13" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Cách kiểm tra mạng có hỗ trợ IPv6 không" FontWeight="Bold" FontSize="14" Foreground="{StaticResource MvDarkTextBrush}" Margin="0,0,0,6"/>
+                            <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource MvDarkTextBrush}" LineHeight="20" Margin="0,0,0,8">
+                                Mở trình duyệt và vào trang kiểm tra:
+                                <Hyperlink Foreground="{StaticResource MvPrimaryBrush}">ipv6test.google.com</Hyperlink>
+                            </TextBlock>
+                            <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource MvDarkTextBrush}" LineHeight="20" Margin="0,0,0,8"
+                                       Text="Nếu trang báo không có kết nối IPv6, nghĩa là mạng của bạn chưa hỗ trợ."/>
+                            <TextBlock Text="Nếu mạng chưa hỗ trợ IPv6:" FontWeight="Bold" FontSize="13" Foreground="{StaticResource MvDarkTextBrush}" Margin="0,0,0,4"/>
+                            <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource MvDarkTextBrush}" LineHeight="20">
+                                •  Dùng điện thoại phát Wi-Fi từ mạng 4G/5G (đa số nhà mạng di động đều cấp IPv6).<LineBreak/>
+                                •  Hoặc liên hệ nhà cung cấp Internet (ISP) để yêu cầu kích hoạt IPv6.
+                            </TextBlock>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource MvInfoCardStyle}" Background="{StaticResource MvWarningSoftBg}" Margin="0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="22" Height="22" CornerRadius="11" Background="{StaticResource MvWarningBrush}" Margin="0,2,12,0" VerticalAlignment="Top">
+                            <TextBlock Text="!" FontWeight="Bold" FontSize="13" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Lưu ý" FontWeight="Bold" FontSize="14" Foreground="{StaticResource MvDarkTextBrush}" Margin="0,0,0,6"/>
+                            <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource MvDarkTextBrush}" LineHeight="20"
+                                       Text="Một số trình duyệt/kịch bản tự động có thể chưa hỗ trợ proxy IPv6 thuần. Nếu gặp lỗi kết nối, hãy thử chuyển tạm sang proxy IPv4 để kiểm tra."/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

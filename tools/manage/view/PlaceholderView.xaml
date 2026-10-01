@@ -1,0 +1,28 @@
+<UserControl x:Class="ManageLogin.tools.manage.view.PlaceholderView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="600" d:DesignWidth="1100">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ManageResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- Nội dung tạm thời cho các mục menu chưa có màn hình riêng -->
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360">
+        <Border Width="64" Height="64" CornerRadius="32" Background="{StaticResource MvPrimarySoftBrush}" HorizontalAlignment="Center">
+            <TextBlock Text="{Binding ActiveTab.Icon}" FontFamily="Segoe MDL2 Assets" FontSize="26"
+                       Foreground="{StaticResource MvPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <TextBlock Text="{Binding ActiveTab.Label}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource MvDarkTextBrush}"
+                   HorizontalAlignment="Center" Margin="0,16,0,6"/>
+        <TextBlock Text="Tính năng đang được phát triển." FontSize="13" Foreground="{StaticResource MvMutedTextBrush}"
+                   HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+    </StackPanel>
+</UserControl>

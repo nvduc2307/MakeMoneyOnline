@@ -1,0 +1,1351 @@
+<Window x:Class="ManageLogin.tools.reSearch.view.ReSearchView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:ManageLogin.tools.reSearch.view"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        mc:Ignorable="d"
+        Title="ReSearch"
+        WindowState="Maximized"
+        WindowStartupLocation="CenterScreen"
+        MinWidth="960" MinHeight="600"
+        Background="#F5F7FA"
+        FontFamily="Segoe UI" FontSize="13"
+        d:DesignHeight="720" d:DesignWidth="1280">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="BorderBrush" Color="#E5E7EB"/>
+        <SolidColorBrush x:Key="PrimaryBrush" Color="#1F6FEB"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#6B7280"/>
+        <SolidColorBrush x:Key="DarkBrush" Color="#111827"/>
+
+        <!-- Nút chọn WINDOW (All / Newest / 24h ...) -->
+        <Style x:Key="WindowButtonStyle" TargetType="RadioButton">
+            <Setter Property="Margin" Value="0,0,6,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#374151"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="#EEF2F7" CornerRadius="3" Padding="14,7">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E2E8F0"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#111827"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Nút bật/tắt (GT only) -->
+        <Style x:Key="FlatToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#374151"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" Background="#F8FAFC" BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="3" Padding="12,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#EEF2F7"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#111827"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#111827"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ScrollBar mảnh, bo tròn (áp dụng cho mọi ScrollBar trong cửa sổ) -->
+        <Style x:Key="ScrollThumbStyle" TargetType="Thumb">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border x:Name="Th" Background="#CBD5E1" CornerRadius="3" Margin="2"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Th" Property="Background" Value="#94A3B8"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="Th" Property="Background" Value="#64748B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ScrollBar">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Height" Value="Auto"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Border Background="Transparent">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageUpCommand" Focusable="False" IsTabStop="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource ScrollThumbStyle}"/>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageDownCommand" Focusable="False" IsTabStop="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Orientation" Value="Horizontal">
+                                <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="Orientation" Value="Horizontal">
+                    <Setter Property="Width" Value="Auto"/>
+                    <Setter Property="Height" Value="8"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- ComboBox phẳng: viền xám, chữ đậm, mũi tên bên phải -->
+        <Style x:Key="FlatComboItemStyle" TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="#111827"/>
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Bd" Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F1F5F9"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#EAF1FE"/>
+                                <Setter Property="Foreground" Value="#1F6FEB"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FlatComboStyle" TargetType="ComboBox">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Foreground" Value="#111827"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="ItemContainerStyle" Value="{StaticResource FlatComboItemStyle}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="Toggle" Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Bd" Background="White" BorderBrush="#9CA3AF" BorderThickness="1" CornerRadius="3"/>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#F8FAFC"/>
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#6B7280"/>
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#1F6FEB"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+
+                            <ContentPresenter Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              Margin="12,0,30,0" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                              IsHitTestVisible="False"/>
+
+                            <Path x:Name="Arrow" Data="M 0 0 L 4 4 L 8 0" Stroke="#111827" StrokeThickness="1.8"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,1,11,0"
+                                  IsHitTestVisible="False"/>
+
+                            <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}" PopupAnimation="Fade">
+                                <Border Background="White" BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="4"
+                                        Margin="0,4,8,8" MinWidth="{TemplateBinding ActualWidth}" MaxHeight="280">
+                                    <Border.Effect>
+                                        <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.18" Color="#000000"/>
+                                    </Border.Effect>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,4">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Ô tìm kiếm -->
+        <Style x:Key="SearchBoxStyle" TargetType="TextBox">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Bd" Background="White" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="3">
+                            <Grid>
+                                <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" Foreground="#1F6FEB" FontSize="14"
+                                           VerticalAlignment="Center" Margin="12,0,0,0" HorizontalAlignment="Left"/>
+                                <TextBlock x:Name="Hint" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Foreground="#6B7280" VerticalAlignment="Center"
+                                           Margin="38,0,0,0" IsHitTestVisible="False" Visibility="Collapsed"/>
+                                <ScrollViewer x:Name="PART_ContentHost" Margin="38,0,10,0" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter TargetName="Hint" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Tiêu đề dạng link: chữ đậm, gạch chân + xanh khi rê chuột -->
+        <Style x:Key="TitleLinkStyle" TargetType="Hyperlink">
+            <Setter Property="Foreground" Value="#111827"/>
+            <Setter Property="TextDecorations" Value="None"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="#1F6FEB"/>
+                    <Setter Property="TextDecorations" Value="Underline"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+
+        <!-- Nút số trang: Tag = đang là trang hiện tại -->
+        <Style x:Key="PageButtonStyle" TargetType="Button">
+            <Setter Property="MinWidth" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#374151"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="White" BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="3" Padding="6,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F1F5F9"/>
+                            </Trigger>
+                            <Trigger Property="Tag" Value="Current">
+                                <Setter TargetName="Bd" Property="Background" Value="#111827"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#111827"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Nút copy (icon) cạnh title; Tag = nội dung cần copy -->
+        <Style x:Key="CopyButtonStyle" TargetType="Button">
+            <Setter Property="Content" Value="&#xE8C8;"/>
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Foreground" Value="#9CA3AF"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#EAF1FE"/>
+                                <Setter Property="Foreground" Value="#1F6FEB"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Nút analyze (icon biểu đồ) cạnh nút copy của title product -->
+        <Style x:Key="AnalyzeButtonStyle" TargetType="Button" BasedOn="{StaticResource CopyButtonStyle}">
+            <Setter Property="Content" Value="&#xE9D9;"/>
+            <Setter Property="Margin" Value="2,0,0,0"/>
+        </Style>
+
+        <!-- Nút phân tích brand cạnh dòng Brand; mờ và không bấm được khi chưa lấy được brand -->
+        <Style x:Key="BrandAnalyzeButtonStyle" TargetType="Button" BasedOn="{StaticResource CopyButtonStyle}">
+            <Setter Property="Content" Value="&#xE9D9;"/>
+            <Setter Property="Margin" Value="4,0,0,0"/>
+            <Setter Property="Width" Value="20"/>
+            <Setter Property="Height" Value="20"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="IsEnabled" Value="False"/>
+            <Setter Property="Opacity" Value="0.35"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasBrand}" Value="True">
+                    <Setter Property="IsEnabled" Value="True"/>
+                    <Setter Property="Opacity" Value="1"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Nút copy link (icon liên kết) của product; Tag = link cần copy -->
+        <Style x:Key="CopyLinkButtonStyle" TargetType="Button" BasedOn="{StaticResource CopyButtonStyle}">
+            <Setter Property="Content" Value="&#xE71B;"/>
+            <Setter Property="Margin" Value="2,0,0,0"/>
+        </Style>
+
+        <!-- Nút tìm trên Etsy (icon kính lúp) cạnh nút analyze -->
+        <Style x:Key="SearchEtsyButtonStyle" TargetType="Button" BasedOn="{StaticResource CopyButtonStyle}">
+            <Setter Property="Content" Value="&#xE721;"/>
+            <Setter Property="Margin" Value="2,0,0,0"/>
+        </Style>
+
+        <!-- Nút copy nhỏ, đặt cạnh dòng chữ 11px -->
+        <Style x:Key="InlineCopyButtonStyle" TargetType="Button" BasedOn="{StaticResource CopyButtonStyle}">
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Margin" Value="4,0,0,0"/>
+        </Style>
+
+        <!-- Chip nhỏ -->
+        <Style x:Key="ChipBorderStyle" TargetType="Border">
+            <Setter Property="CornerRadius" Value="3"/>
+            <Setter Property="Padding" Value="8,3"/>
+            <Setter Property="Margin" Value="0,0,6,6"/>
+        </Style>
+
+        <Style x:Key="KeywordChipStyle" TargetType="Border" BasedOn="{StaticResource ChipBorderStyle}">
+            <Setter Property="Background" Value="#F1F5F9"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <Style x:Key="ColHeaderText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#6B7280"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== Cột 1: MerchTrends ===== -->
+        <Grid Grid.Column="0" Background="White">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header cột 1 (cùng kiểu header cột 2 và 3) -->
+        <Border Grid.Row="0" Height="56" Padding="20,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Merch Trends" FontSize="15" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
+                <TextBlock Text="merchtrends.io · New Listing Trends &amp; Velocity" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- WINDOW + tìm kiếm -->
+            <Grid Grid.Row="0" Margin="20,16,20,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,8,10,0">
+                    <TextBlock Text="WINDOW:" FontSize="11" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Top"/>
+                </StackPanel>
+                <WrapPanel Grid.Column="1">
+                    <RadioButton Content="All" Tag="" IsChecked="True" GroupName="Window" Style="{StaticResource WindowButtonStyle}" Checked="WindowFilter_Checked"/>
+                    <RadioButton Content="Newest" Tag="FRESH" GroupName="Window" Style="{StaticResource WindowButtonStyle}" Checked="WindowFilter_Checked"/>
+                    <RadioButton Content="24h" Tag="H24" GroupName="Window" Style="{StaticResource WindowButtonStyle}" Checked="WindowFilter_Checked"/>
+                    <RadioButton Content="3 Days" Tag="D3" GroupName="Window" Style="{StaticResource WindowButtonStyle}" Checked="WindowFilter_Checked"/>
+                    <RadioButton Content="7 Days" Tag="D7" GroupName="Window" Style="{StaticResource WindowButtonStyle}" Checked="WindowFilter_Checked"/>
+                </WrapPanel>
+            </Grid>
+
+            <TextBox Grid.Row="1" Style="{StaticResource SearchBoxStyle}" Tag="Search trends..." Height="36" Margin="20,4,20,10"
+                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+
+            <!-- FILTER -->
+            <Grid Grid.Row="2" Margin="20,0,20,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock Text="&#xE71C;" FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource PrimaryBrush}" FontSize="11" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="FILTER:" Style="{StaticResource ColHeaderText}"/>
+                </StackPanel>
+                <ComboBox Grid.Column="1" Style="{StaticResource FlatComboStyle}" Margin="0,0,6,0" SelectedIndex="0" SelectedValuePath="Tag"
+                          SelectedValue="{Binding StateFilter}" VerticalContentAlignment="Center">
+                    <ComboBoxItem Content="All states" Tag=""/>
+                    <ComboBoxItem Content="New" Tag="new"/>
+                    <ComboBoxItem Content="Rising" Tag="rising"/>
+                    <ComboBoxItem Content="Watch" Tag="watch"/>
+                    <ComboBoxItem Content="Stable" Tag="stable"/>
+                    <ComboBoxItem Content="Cooling" Tag="cooling"/>
+                </ComboBox>
+                <ComboBox Grid.Column="2" Style="{StaticResource FlatComboStyle}" Margin="0,0,6,0" SelectedIndex="0" SelectedValuePath="Tag"
+                          SelectedValue="{Binding TypeFilter}" VerticalContentAlignment="Center">
+                    <ComboBoxItem Content="All types" Tag=""/>
+                    <ComboBoxItem Content="New Trend" Tag="NEW_TREND"/>
+                    <ComboBoxItem Content="Seasonal" Tag="SEASONAL"/>
+                    <ComboBoxItem Content="Evergreen" Tag="EVERGREEN"/>
+                </ComboBox>
+                <ComboBox Grid.Column="3" Style="{StaticResource FlatComboStyle}" Margin="0,0,6,0" SelectedIndex="0" SelectedValuePath="Tag"
+                          SelectedValue="{Binding SortMode}" VerticalContentAlignment="Center">
+                    <ComboBoxItem Content="Default (Tier + Score)" Tag=""/>
+                    <ComboBoxItem Content="Velocity" Tag="velocity"/>
+                    <ComboBoxItem Content="Total ASINs" Tag="asins"/>
+                </ComboBox>
+                <ToggleButton Grid.Column="4" Content="GT only" Height="32" Style="{StaticResource FlatToggleStyle}"
+                              IsChecked="{Binding GtOnly}"/>
+            </Grid>
+
+            <!-- Trend Signals + Crawl -->
+            <Border Grid.Row="3" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,1" Padding="20,0" Height="46">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Trend Signals" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" VerticalAlignment="Center"/>
+                        <Border Background="#EEF2F7" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="3" Padding="8,1" Margin="10,0,10,0">
+                            <TextBlock Text="{Binding TotalCount}" FontWeight="SemiBold" Foreground="#374151"/>
+                        </Border>
+                        <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Command="{Binding RefreshCommand}" Content="Crawl"
+                                Height="30" Padding="14,0" Cursor="Hand" Foreground="#374151" FontWeight="SemiBold"
+                                Background="#F8FAFC" BorderBrush="#D1D5DB" BorderThickness="1"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Danh sách -->
+            <Grid Grid.Row="4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Tiêu đề bảng -->
+                <Border Height="36" Background="#FAFBFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="20,0,20,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="34"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="92"/>
+                            <ColumnDefinition Width="88"/>
+                            <ColumnDefinition Width="64"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="#" Style="{StaticResource ColHeaderText}"/>
+                        <TextBlock Grid.Column="1" Text="Trend / evidence" Style="{StaticResource ColHeaderText}"/>
+                        <TextBlock Grid.Column="2" Text="ASINs" Style="{StaticResource ColHeaderText}" HorizontalAlignment="Center"/>
+                        <TextBlock Grid.Column="3" Text="HISTORY" Style="{StaticResource ColHeaderText}" HorizontalAlignment="Center"/>
+                        <TextBlock Grid.Column="4" Text="Score" Style="{StaticResource ColHeaderText}" HorizontalAlignment="Center"/>
+                    </Grid>
+                </Border>
+
+                <!-- Tiến trình / lỗi -->
+                <StackPanel Grid.Row="1">
+                    <ProgressBar IsIndeterminate="True" Height="2" BorderThickness="0" Foreground="{StaticResource PrimaryBrush}" Background="Transparent">
+                        <ProgressBar.Style>
+                            <Style TargetType="ProgressBar">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLoading}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ProgressBar.Style>
+                    </ProgressBar>
+                    <TextBlock Text="{Binding ErrorText}" Foreground="#EF4444" FontSize="12" TextWrapping="Wrap" Margin="20,8">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ErrorText}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+
+                <ListBox Grid.Row="2" ItemsSource="{Binding Trends}" SelectedItem="{Binding SelectedTrend}"
+                         BorderThickness="0" Background="White" Padding="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         VirtualizingPanel.IsVirtualizing="True">
+                    <!-- ScrollBar nổi đè lên lề phải (20px) nên không làm hẹp nội dung, các cột luôn thẳng hàng với tiêu đề -->
+                    <ListBox.Resources>
+                        <Style TargetType="ScrollViewer">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ScrollViewer">
+                                        <Grid>
+                                            <ScrollContentPresenter CanContentScroll="{TemplateBinding CanContentScroll}"/>
+                                            <ScrollBar x:Name="PART_VerticalScrollBar" Orientation="Vertical" HorizontalAlignment="Right"
+                                                       Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                                       Maximum="{TemplateBinding ScrollableHeight}"
+                                                       ViewportSize="{TemplateBinding ViewportHeight}"
+                                                       Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+                                        </Grid>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.Resources>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Bd" Background="White" BorderBrush="{StaticResource BorderBrush}"
+                                                BorderThickness="0,0,0,1" Padding="20,14">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#F8FAFC"/>
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#EAF1FE"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="34"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="88"/>
+                                    <ColumnDefinition Width="64"/>
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Text="{Binding Rank}" Foreground="{StaticResource MutedBrush}" FontWeight="SemiBold"
+                                           VerticalAlignment="Center"/>
+
+                                <!-- Trend / evidence -->
+                                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                    <TextBlock FontSize="14" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8">
+                                        <Hyperlink Click="TrendTitle_Click" Style="{StaticResource TitleLinkStyle}">
+                                            <Run Text="{Binding Label, Mode=OneWay}"/>
+                                        </Hyperlink><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource CopyButtonStyle}" Tag="{Binding Label}" Click="CopyTitle_Click" ToolTip="Copy title"/></InlineUIContainer><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource AnalyzeButtonStyle}" Click="AnalyzeProduct_Click" ToolTip="Phân tích trend này"/></InlineUIContainer>
+                                    </TextBlock>
+                                    <WrapPanel>
+                                        <Border Style="{StaticResource ChipBorderStyle}" Background="{Binding TierBackground}">
+                                            <TextBlock Text="{Binding TierText}" FontSize="11" FontWeight="Bold" Foreground="{Binding TierForeground}"/>
+                                        </Border>
+                                        <Border Style="{StaticResource ChipBorderStyle}" Background="{Binding ClassificationBackground}">
+                                            <TextBlock Text="{Binding ClassificationText}" FontSize="11" FontWeight="Bold" Foreground="{Binding ClassificationForeground}"/>
+                                        </Border>
+                                        <Border>
+                                            <Border.Style>
+                                                <Style TargetType="Border" BasedOn="{StaticResource ChipBorderStyle}">
+                                                    <Setter Property="Background" Value="#D1FAE5"/>
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding GtValidated}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock FontSize="11" FontWeight="Bold" ToolTip="Mở Google Trends">
+                                                <Hyperlink NavigateUri="{Binding TrendUrl}" RequestNavigate="TrendLink_RequestNavigate"
+                                                           Foreground="#047857" TextDecorations="None">✓ Google Trends</Hyperlink>
+                                            </TextBlock>
+                                        </Border>
+                                    </WrapPanel>
+
+                                    <ItemsControl ItemsSource="{Binding Keywords}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource KeywordChipStyle}">
+                                                    <TextBlock Text="{Binding}" FontSize="11" Foreground="#475569"/>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Border Background="#F5F3FF" BorderBrush="#DDD6FE" BorderThickness="1" CornerRadius="3"
+                                            Padding="10,6" Margin="0,2,0,0">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Reason}" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock TextWrapping="Wrap" TextTrimming="CharacterEllipsis" FontSize="11"
+                                                   LineHeight="15" LineStackingStrategy="BlockLineHeight" MaxHeight="30">
+                                            <Run Text="AI Insight:" FontWeight="Bold" Foreground="#6D28D9"/>
+                                            <Run Text="{Binding Reason, Mode=OneWay}" FontStyle="Italic" Foreground="#4B5563"/>
+                                        </TextBlock>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- ASINs -->
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <TextBlock Text="{Binding AsinsText}" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="{Binding NewAsinsText}" FontSize="11" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="{Binding VelocityText}" FontSize="11" FontWeight="Bold" Foreground="#EA580C" HorizontalAlignment="Center"/>
+                                </StackPanel>
+
+                                <!-- History (sparkline) -->
+                                <Polyline Grid.Column="3" Points="{Binding SparklinePoints}" Stroke="{Binding SparklineBrush}"
+                                          StrokeThickness="1.8" StrokeLineJoin="Round" Width="70" Height="26"
+                                          VerticalAlignment="Center" HorizontalAlignment="Center"/>
+
+                                <!-- Score -->
+                                <StackPanel Grid.Column="4" VerticalAlignment="Center" HorizontalAlignment="Center" Width="44">
+                                    <TextBlock Text="{Binding ScoreText}" FontSize="17" FontWeight="Bold" Foreground="#0284C7" HorizontalAlignment="Center"/>
+                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding SmoothedScore, Mode=OneWay}" Height="3"
+                                                 BorderThickness="0" Background="#E2E8F0" Foreground="#0EA5E9" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+
+            <!-- Phân trang -->
+            <Border Grid.Row="5" Height="52" Padding="20,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Background="White">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="&#xE713;" FontFamily="Segoe MDL2 Assets" Style="{StaticResource PageButtonStyle}" Click="Settings_Click"
+                                ToolTip="Settings (tài khoản AI, mô hình)" Margin="0,0,10,0"/>
+                        <TextBlock Text="{Binding RangeText}" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Button Content="&#xE76B;" FontFamily="Segoe MDL2 Assets" Command="{Binding PrevPageCommand}"
+                                Style="{StaticResource PageButtonStyle}" Margin="0,0,4,0"/>
+                        <ItemsControl ItemsSource="{Binding Pages}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Label}" Style="{StaticResource PageButtonStyle}" Margin="0,0,4,0"
+                                            Command="{Binding DataContext.GoToPageCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding Number}"
+                                            Tag="{Binding CurrentTag}" IsEnabled="{Binding IsClickable}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="&#xE76C;" FontFamily="Segoe MDL2 Assets" Command="{Binding NextPageCommand}"
+                                Style="{StaticResource PageButtonStyle}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Per page" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox Style="{StaticResource FlatComboStyle}" Width="72" Height="30" SelectedValuePath="Tag"
+                                  SelectedValue="{Binding PageSize}">
+                            <ComboBoxItem Content="10" Tag="10"/>
+                            <ComboBoxItem Content="20" Tag="20"/>
+                            <ComboBoxItem Content="50" Tag="50"/>
+                            <ComboBoxItem Content="100" Tag="100"/>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+        </Grid>
+
+        <!-- Đường kẻ ngăn cột 1 | 2 -->
+        <Border Grid.Column="1" Width="1" Background="{StaticResource BorderBrush}"/>
+
+        <!-- Cột 2 -->
+        <!-- Cột 2: chia 2 row bằng nhau -->
+        <Grid Grid.Column="2" Background="White">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Row 1: Merch Amazon -->
+        <Grid Grid.Row="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Tiêu đề: trend đang chọn -->
+            <Border Grid.Row="0" Height="56" Padding="20,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                <Grid>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,90,0">
+                        <TextBlock Text="Merch Amazon" FontSize="15" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
+                        <TextBlock FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis">
+                            <Run Text="Từ khóa: "/><Run Text="{Binding SearchKeyword, Mode=OneWay, FallbackValue=Chưa chọn trend}" FontWeight="Bold" FontSize="12" Foreground="{StaticResource DarkBrush}"/><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource InlineCopyButtonStyle}" Tag="{Binding SearchKeyword}" Click="CopyTitle_Click" ToolTip="Copy từ khóa"/></InlineUIContainer><Run Text="{Binding ProductsInfo, Mode=OneWay, StringFormat=' · {0}'}"/><Run Text="{Binding CompetitionText, Mode=OneWay}" FontWeight="Bold" Foreground="{Binding CompetitionBrush, Mode=OneWay}"/>
+                        </TextBlock>
+                    </StackPanel>
+                    <!-- Đặt vị trí giao hàng Amazon (Mỹ) để Amazon hiện giá; trong lúc khung Amazon đang mở thì nút đổi thành "Xong" -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Content="Vị trí Amazon" Command="{Binding SetupAmazonLocationCommand}" Padding="12,0"
+                                ToolTip="Amazon ẩn giá khi địa chỉ giao hàng là nước không giao được. Bấm để chọn một zip Mỹ (làm một lần).">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource PageButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ShowAmazonBrowser}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="Xong" Command="{Binding FinishAmazonLocationCommand}" Style="{StaticResource PageButtonStyle}" Padding="16,0">
+                            <Button.Visibility>
+                                <Binding Path="ShowAmazonBrowser">
+                                    <Binding.Converter>
+                                        <BooleanToVisibilityConverter/>
+                                    </Binding.Converter>
+                                </Binding>
+                            </Button.Visibility>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Tiến trình / lỗi -->
+            <StackPanel Grid.Row="1">
+                <ProgressBar IsIndeterminate="True" Height="2" BorderThickness="0" Foreground="{StaticResource PrimaryBrush}" Background="Transparent">
+                    <ProgressBar.Style>
+                        <Style TargetType="ProgressBar">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsLoadingProducts}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ProgressBar.Style>
+                </ProgressBar>
+                <TextBlock Text="{Binding ProductsError}" Foreground="#EF4444" FontSize="12" TextWrapping="Wrap" Margin="20,8">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Visible"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ProductsError}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+
+            <!-- Danh sách listing: ảnh bên trái, title bên phải -->
+            <ListBox Grid.Row="2" ItemsSource="{Binding Products}" BorderThickness="0" Background="White" Padding="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
+                     Focusable="False">
+                <ListBox.Resources>
+                    <Style TargetType="ScrollViewer">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ScrollViewer">
+                                    <Grid>
+                                        <ScrollContentPresenter CanContentScroll="{TemplateBinding CanContentScroll}"/>
+                                        <ScrollBar x:Name="PART_VerticalScrollBar" Orientation="Vertical" HorizontalAlignment="Right"
+                                                   Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                                   Maximum="{TemplateBinding ScrollableHeight}"
+                                                   ViewportSize="{TemplateBinding ViewportHeight}"
+                                                   Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+                                    </Grid>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.Resources>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        <Setter Property="Focusable" Value="False"/>
+                        <EventSetter Event="MouseLeftButtonUp" Handler="ProductRow_Click"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Bd" Background="White" BorderBrush="{StaticResource BorderBrush}"
+                                            BorderThickness="0,0,0,1" Padding="20,12">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#F8FAFC"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Height="152">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Text="{Binding Index}" Foreground="{StaticResource MutedBrush}" FontSize="12"
+                                       FontWeight="SemiBold" VerticalAlignment="Center"/>
+
+                            <Border Grid.Column="1" Width="72" Height="72" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="4"
+                                    Background="#F8FAFC" ClipToBounds="True">
+                                <Image Source="{Binding Image}" Stretch="Uniform" Margin="2"/>
+                            </Border>
+
+                            <!-- Toàn bộ nội dung bên phải ảnh (title + thông tin bán hàng) tô nền theo mức cạnh tranh -->
+                            <Border Grid.Column="2" Margin="14,0,0,0" VerticalAlignment="Center" CornerRadius="4" Padding="8,4" Background="{Binding DataContext.CompetitionBackground, RelativeSource={RelativeSource AncestorType=Window}}">
+                            <StackPanel>
+                                <TextBlock TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="58"
+                                           FontWeight="SemiBold" LineHeight="19" LineStackingStrategy="BlockLineHeight">
+                                    <Hyperlink NavigateUri="{Binding ProductUrl}" RequestNavigate="ProductLink_RequestNavigate"
+                                               Style="{StaticResource TitleLinkStyle}">
+                                        <Run Text="{Binding Title, Mode=OneWay}"/>
+                                    </Hyperlink><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource CopyButtonStyle}" Tag="{Binding Title}" Click="CopyTitle_Click" ToolTip="Copy title"/></InlineUIContainer><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource AnalyzeButtonStyle}" Click="AnalyzeProduct_Click" ToolTip="Analyze"/></InlineUIContainer><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource SearchEtsyButtonStyle}" ToolTip="Tìm title này trên Etsy"
+                                        Command="{Binding DataContext.SearchEtsyByTitleCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding Title}"/></InlineUIContainer><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource CopyLinkButtonStyle}" Tag="{Binding LinkText}" Click="CopyTitle_Click" ToolTip="Copy link"/></InlineUIContainer>
+                                </TextBlock>
+                                <!-- Khối thông tin bán hàng: nền tô theo mức cạnh tranh của trend (thấp xanh lá / trung bình vàng cam / cao đỏ) -->
+                                <Border ToolTip="{Binding Asin, StringFormat=ASIN: {0}}" Margin="0,4,0,0">
+                                <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                <TextBlock FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="340" VerticalAlignment="Center">
+                                    <Run Text="Brand:" Foreground="{StaticResource MutedBrush}"/>
+                                    <Run Text="{Binding Brand, Mode=OneWay}" FontWeight="SemiBold" Foreground="#374151"/>
+                                </TextBlock>
+                                <Button Style="{StaticResource BrandAnalyzeButtonStyle}" ToolTip="Phân tích brand này" VerticalAlignment="Center"
+                                        Command="{Binding DataContext.AnalyzeBrandCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                </StackPanel>
+                                <!-- Giá: cùng kiểu với giá bên Etsy (cỡ 12, đậm vừa, màu cam) -->
+                                <TextBlock Text="{Binding PriceText}" FontSize="12" FontWeight="SemiBold" Foreground="#EA580C" Margin="0,2,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PriceText}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="{Binding DetailLine}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding DetailLine}" Margin="0,3,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding DetailLine}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{Binding EstimateBrush}" TextTrimming="CharacterEllipsis"
+                                           ToolTip="Số bán 30 ngày là ước tính (Amazon không công khai doanh số): dùng số 'bought in past month' nếu Amazon hiện, không thì quy đổi từ BSR. Chỉ để so sánh tương đối."
+                                           Margin="0,2,0,0">
+                                    <Run Text="{Binding EstimateLine, Mode=OneWay}"/><Run Text="{Binding DataContext.CompetitionText, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" FontWeight="Bold" Foreground="{Binding DataContext.CompetitionBrush, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"/>
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding EstimateLine}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- Trình duyệt ẩn: mở trang sản phẩm Amazon để lấy brand (AmazonBrandLoader) -->
+            <wv2:WebView2 Grid.Row="2" x:Name="AmazonBrandBrowser">
+                <wv2:WebView2.Style>
+                    <Style TargetType="wv2:WebView2">
+                        <Setter Property="Visibility" Value="Hidden"/>
+                        <Setter Property="Width" Value="2"/>
+                        <Setter Property="Height" Value="2"/>
+                        <Setter Property="HorizontalAlignment" Value="Left"/>
+                        <Setter Property="VerticalAlignment" Value="Top"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ShowAmazonBrowser}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Setter Property="Width" Value="NaN"/>
+                                <Setter Property="Height" Value="NaN"/>
+                                <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                                <Setter Property="VerticalAlignment" Value="Stretch"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </wv2:WebView2.Style>
+            </wv2:WebView2>
+
+            <!-- Trạng thái rỗng -->
+            <TextBlock Grid.Row="2" Text="Bấm vào tiêu đề một trend ở cột bên trái để xem các products."
+                       Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="280">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CurrentTrend}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <!-- Phân trang listing -->
+            <Border Grid.Row="3" Height="52" Padding="20,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Background="White">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Visible"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CurrentTrend}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Text="{Binding ProductRangeText}" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Button Content="&#xE76B;" FontFamily="Segoe MDL2 Assets" Command="{Binding PrevProductPageCommand}"
+                                Style="{StaticResource PageButtonStyle}" Margin="0,0,4,0"/>
+                        <ItemsControl ItemsSource="{Binding ProductPages}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Label}" Style="{StaticResource PageButtonStyle}" Margin="0,0,4,0"
+                                            Command="{Binding DataContext.GoToProductPageCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding Number}"
+                                            Tag="{Binding CurrentTag}" IsEnabled="{Binding IsClickable}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="&#xE76C;" FontFamily="Segoe MDL2 Assets" Command="{Binding NextProductPageCommand}"
+                                Style="{StaticResource PageButtonStyle}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Per page" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox Style="{StaticResource FlatComboStyle}" Width="72" Height="30" SelectedValuePath="Tag"
+                                  SelectedValue="{Binding ProductPageSize}">
+                            <ComboBoxItem Content="10" Tag="10"/>
+                            <ComboBoxItem Content="20" Tag="20"/>
+                            <ComboBoxItem Content="50" Tag="50"/>
+                            <ComboBoxItem Content="100" Tag="100"/>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Đường kẻ ngăn 2 row của cột 2 -->
+        <Border Grid.Row="1" Height="1" Background="{StaticResource BorderBrush}"/>
+
+        <!-- Row 2 của cột 2: kết quả phân tích title (Merch Amazon) -->
+        <local:AnalysisPanel Grid.Row="2" DataContext="{Binding AmazonAnalysis}"/>
+        </Grid>
+
+        <!-- Đường kẻ ngăn cột 2 | 3 -->
+        <Border Grid.Column="3" Width="1" Background="{StaticResource BorderBrush}"/>
+
+        <!-- Cột 3: chia 2 row bằng nhau -->
+        <Grid Grid.Column="4" Background="White">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Row 1: Etsy -->
+        <Grid Grid.Row="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Tiêu đề: từ khóa đang tìm trên Etsy -->
+            <Border Grid.Row="0" Height="56" Padding="20,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Etsy" FontSize="15" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
+                        <TextBlock FontSize="11" Foreground="{StaticResource MutedBrush}">
+                            <Run Text="{Binding EtsyInfo, Mode=OneWay}"/><Run Text="{Binding EtsyCompetitionText, Mode=OneWay}" FontWeight="Bold" Foreground="{Binding EtsyCompetitionBrush, Mode=OneWay}"/>
+                        </TextBlock>
+                    </StackPanel>
+                    <!-- Nhập từ khóa rồi Enter (hoặc bấm nút tìm) để tìm trên Etsy -->
+                    <TextBox Grid.Column="1" Style="{StaticResource SearchBoxStyle}" Tag="Nhập từ khóa tìm trên Etsy..." Height="32" Margin="14,0,10,0"
+                             VerticalAlignment="Center" Text="{Binding EtsyKeyword, UpdateSourceTrigger=PropertyChanged}">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Return" Command="{Binding SearchEtsyCommand}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="Tìm" Command="{Binding SearchEtsyCommand}" Style="{StaticResource PageButtonStyle}"
+                                Padding="12,0" Margin="0,0,6,0"/>
+                        <Button Content="Tải lại" Command="{Binding ReloadEtsyCommand}" Style="{StaticResource PageButtonStyle}"
+                                Padding="12,0" Margin="0,0,6,0"/>
+                        <Button Content="Mở Chrome" Click="EtsyOpenInChrome_Click" Style="{StaticResource PageButtonStyle}" Padding="12,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Tiến trình / lỗi -->
+            <StackPanel Grid.Row="1">
+                <ProgressBar IsIndeterminate="True" Height="2" BorderThickness="0" Foreground="{StaticResource PrimaryBrush}" Background="Transparent">
+                    <ProgressBar.Style>
+                        <Style TargetType="ProgressBar">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsLoadingEtsy}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ProgressBar.Style>
+                </ProgressBar>
+                <!-- Lọc theo ngày đăng -->
+                <StackPanel Orientation="Horizontal" Margin="20,8,20,8">
+                    <TextBlock Text="Ngày đăng" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ComboBox Style="{StaticResource FlatComboStyle}" Width="110" Height="30" SelectedValuePath="Tag"
+                              SelectedValue="{Binding EtsyDaysFilter}">
+                        <ComboBoxItem Content="Tất cả" Tag="0"/>
+                        <ComboBoxItem Content="7 ngày" Tag="7"/>
+                        <ComboBoxItem Content="30 ngày" Tag="30"/>
+                        <ComboBoxItem Content="60 ngày" Tag="60"/>
+                        <ComboBoxItem Content="90 ngày" Tag="90"/>
+                    </ComboBox>
+                    <TextBlock Text="{Binding EtsyFilterText}" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                </StackPanel>
+                <TextBlock Text="{Binding EtsyError}" Foreground="#EF4444" FontSize="12" TextWrapping="Wrap" Margin="20,8">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Visible"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding EtsyError}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+
+            <!-- Danh sách listing Etsy: ảnh bên trái, title bên phải (giống cột 2) -->
+            <ListBox Grid.Row="2" ItemsSource="{Binding EtsyItems}" BorderThickness="0" Background="White" Padding="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
+                     Focusable="False">
+                <ListBox.Resources>
+                    <Style TargetType="ScrollViewer">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ScrollViewer">
+                                    <Grid>
+                                        <ScrollContentPresenter CanContentScroll="{TemplateBinding CanContentScroll}"/>
+                                        <ScrollBar x:Name="PART_VerticalScrollBar" Orientation="Vertical" HorizontalAlignment="Right"
+                                                   Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                                   Maximum="{TemplateBinding ScrollableHeight}"
+                                                   ViewportSize="{TemplateBinding ViewportHeight}"
+                                                   Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+                                    </Grid>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.Resources>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        <Setter Property="Focusable" Value="False"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Bd" Background="White" BorderBrush="{StaticResource BorderBrush}"
+                                            BorderThickness="0,0,0,1" Padding="20,12">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#F8FAFC"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Height="152">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Text="{Binding Index}" Foreground="{StaticResource MutedBrush}" FontSize="12"
+                                       FontWeight="SemiBold" VerticalAlignment="Center"/>
+
+                            <Border Grid.Column="1" Width="72" Height="72" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="4"
+                                    Background="#F8FAFC" ClipToBounds="True">
+                                <Image Source="{Binding Image}" Stretch="Uniform" Margin="2"/>
+                            </Border>
+
+                            <!-- Toàn bộ nội dung bên phải ảnh (title + thông tin bán hàng) tô nền theo mức cạnh tranh -->
+                            <Border Grid.Column="2" Margin="14,0,0,0" VerticalAlignment="Center" CornerRadius="4" Padding="8,4" Background="{Binding DataContext.EtsyCompetitionBackground, RelativeSource={RelativeSource AncestorType=Window}}">
+                            <StackPanel>
+                                <TextBlock TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="58"
+                                           FontWeight="SemiBold" LineHeight="19" LineStackingStrategy="BlockLineHeight">
+                                    <Hyperlink NavigateUri="{Binding Url}" RequestNavigate="ProductLink_RequestNavigate"
+                                               Style="{StaticResource TitleLinkStyle}">
+                                        <Run Text="{Binding Title, Mode=OneWay}"/>
+                                    </Hyperlink><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource CopyButtonStyle}" Tag="{Binding Title}" Click="CopyTitle_Click" ToolTip="Copy title"/></InlineUIContainer><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource AnalyzeButtonStyle}" Click="AnalyzeProduct_Click" ToolTip="Analyze"/></InlineUIContainer><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource CopyLinkButtonStyle}" Tag="{Binding LinkText}" Click="CopyTitle_Click" ToolTip="Copy link"/></InlineUIContainer>
+                                </TextBlock>
+                                <Border Margin="0,4,0,0">
+                                <StackPanel>
+                                <TextBlock Text="{Binding ShopText}" FontSize="12" Foreground="#374151" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding PriceText}" FontSize="12" FontWeight="SemiBold" Foreground="#EA580C" Margin="0,2,0,0"/>
+                                <TextBlock Text="{Binding DetailLine}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DetailLine}" Margin="0,4,0,0"/>
+                                <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{Binding EstimateBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"
+                                           ToolTip="Ước tính = số review × 10, quy đổi theo số ngày đã đăng. Etsy không công khai doanh số từng listing.">
+                                    <Run Text="{Binding EstimateLine, Mode=OneWay}"/><Run Text="{Binding DataContext.EtsyCompetitionText, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" FontWeight="Bold" Foreground="{Binding DataContext.EtsyCompetitionBrush, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"/>
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding EstimateLine}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- Trình duyệt nhúng: luôn nằm trong cây giao diện để tải Etsy; chỉ hiện khi cần giải CAPTCHA -->
+            <!-- Trình duyệt ẩn thứ hai: mở lần lượt trang từng listing để lấy ngày đăng / review (EtsyDetailLoader) -->
+            <wv2:WebView2 Grid.Row="2" x:Name="EtsyDetailBrowser" Visibility="Hidden" Width="2" Height="2"
+                          HorizontalAlignment="Left" VerticalAlignment="Top"/>
+
+            <wv2:WebView2 Grid.Row="2" x:Name="EtsyBrowser">
+                <wv2:WebView2.Style>
+                    <Style TargetType="wv2:WebView2">
+                        <Setter Property="Visibility" Value="Hidden"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ShowEtsyBrowser}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </wv2:WebView2.Style>
+            </wv2:WebView2>
+
+            <!-- Trạng thái rỗng -->
+            <TextBlock Grid.Row="2" Text="Bấm vào tiêu đề một trend ở cột trái để tìm từ khóa đó trên Etsy."
+                       Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="280" IsHitTestVisible="False">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CurrentTrend}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <!-- Phân trang Etsy -->
+            <Border Grid.Row="3" Height="52" Padding="20,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Background="White">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Visible"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CurrentTrend}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Text="{Binding EtsyPageInfo}" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Button Content="&#xE76B;" FontFamily="Segoe MDL2 Assets" Command="{Binding PrevEtsyPageCommand}"
+                                Style="{StaticResource PageButtonStyle}" Margin="0,0,4,0"/>
+                        <ItemsControl ItemsSource="{Binding EtsyPages}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Label}" Style="{StaticResource PageButtonStyle}" Margin="0,0,4,0"
+                                            Command="{Binding DataContext.GoToEtsyPageCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding Number}"
+                                            Tag="{Binding CurrentTag}" IsEnabled="{Binding IsClickable}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="&#xE76C;" FontFamily="Segoe MDL2 Assets" Command="{Binding NextEtsyPageCommand}"
+                                Style="{StaticResource PageButtonStyle}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Per page" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox Style="{StaticResource FlatComboStyle}" Width="72" Height="30" SelectedValuePath="Tag"
+                                  SelectedValue="{Binding EtsyPageSize}">
+                            <ComboBoxItem Content="10" Tag="10"/>
+                            <ComboBoxItem Content="20" Tag="20"/>
+                            <ComboBoxItem Content="50" Tag="50"/>
+                            <ComboBoxItem Content="100" Tag="100"/>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Đường kẻ ngăn 2 row của cột 3 -->
+        <Border Grid.Row="1" Height="1" Background="{StaticResource BorderBrush}"/>
+
+        <!-- Row 2 của cột 3: kết quả phân tích title (Etsy) -->
+        <local:AnalysisPanel Grid.Row="2" DataContext="{Binding EtsyAnalysis}"/>
+        </Grid>
+    </Grid>
+</Window>

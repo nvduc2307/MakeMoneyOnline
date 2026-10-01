@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows7.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Folder Include="tools\login\action\" />
+    <Folder Include="tools\login\viewModel\" />
+    <Folder Include="tools\login\model\" />
+    <Folder Include="tools\login\view\" />
+    <Folder Include="tools\manage\action\" />
+    <Folder Include="tools\manage\viewModel\" />
+    <Folder Include="tools\manage\model\" />
+    <Folder Include="tools\manage\view\" />
+    <Folder Include="tools\common\" />
+    <Folder Include="tools\common\view\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
+  </ItemGroup>
+
+</Project>

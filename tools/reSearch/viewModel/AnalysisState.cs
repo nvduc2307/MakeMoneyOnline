@@ -1,11 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ManageLogin.tools.common;
 using ManageLogin.tools.reSearch.action;
 
 namespace ManageLogin.tools.reSearch.viewModel
 {
     /// <summary>Trạng thái phân tích title của một cột (mỗi cột có kết quả riêng ở hàng 2).</summary>
-    public partial class AnalysisState : ObservableObject
+    public partial class AnalysisState : ObservableObject, IHasTitleUrl
     {
         private readonly string _platform;
         private CancellationTokenSource? _cts;
@@ -28,6 +29,12 @@ namespace ManageLogin.tools.reSearch.viewModel
         }
 
         public string PlatformName => _platform;
+
+        // Chuỗi hiển thị của AnalysisPanel (tool khác dùng chung panel sẽ tự đặt chuỗi riêng)
+        public bool ShowEtsySearch => true;
+        public string PanelTitle => "Phân tích title";
+        public string InputHint => "Nhập title hoặc từ khóa để phân tích...";
+        public string EmptyHint => "Bấm nút Analyze cạnh title một product, hoặc nhập title/từ khóa bất kỳ ở ô trên rồi bấm Phân tích.";
 
         [ObservableProperty, NotifyPropertyChangedFor(nameof(HasLink))] private string? _title;      // title đang phân tích
         [ObservableProperty]

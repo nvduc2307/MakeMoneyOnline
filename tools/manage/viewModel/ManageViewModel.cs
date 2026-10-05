@@ -77,6 +77,24 @@ namespace ManageLogin.tools.manage.viewModel
             _merchTrendsWindow.Show();
         }
 
+        private const string GoogleTrendsKey = "google-trends";
+        private ManageLogin.tools.gTrends.view.GoogleTrendsView? _googleTrendsWindow;
+
+        /// <summary>Mở cửa sổ Google Trends (2 cột); đang mở rồi thì đưa lên phía trước.</summary>
+        private void OpenGoogleTrends()
+        {
+            if (_googleTrendsWindow != null)
+            {
+                if (_googleTrendsWindow.WindowState == WindowState.Minimized) _googleTrendsWindow.WindowState = WindowState.Maximized;
+                _googleTrendsWindow.Activate();
+                return;
+            }
+
+            _googleTrendsWindow = new ManageLogin.tools.gTrends.view.GoogleTrendsView();
+            _googleTrendsWindow.Closed += (_, _) => _googleTrendsWindow = null;
+            _googleTrendsWindow.Show();
+        }
+
         public ManageViewModel()
         {
             NavItems = new ObservableCollection<NavItem>
@@ -98,6 +116,7 @@ namespace ManageLogin.tools.manage.viewModel
                 new() { Icon = "", Label = "Đồng bộ dữ liệu" },
                 new() { Icon = "", Label = "Nhật ký hoạt động", ContentKey = "activity-log" },
                 new() { Icon = "", Label = "Merch Trends", ContentKey = MerchTrendsKey },
+                new() { Icon = "", Label = "Google Trends", ContentKey = GoogleTrendsKey },
                 new() { Icon = "", Label = "Trung tâm hỗ trợ", ShowStatusDot = true },
             };
 
@@ -250,6 +269,12 @@ namespace ManageLogin.tools.manage.viewModel
                 if (selected.ContentKey == MerchTrendsKey)
                 {
                     OpenMerchTrends();
+                    return;
+                }
+
+                if (selected.ContentKey == GoogleTrendsKey)
+                {
+                    OpenGoogleTrends();
                     return;
                 }
 

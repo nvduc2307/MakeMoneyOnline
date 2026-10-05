@@ -7,6 +7,7 @@
              d:DesignHeight="300" d:DesignWidth="400">
 
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <Style x:Key="PanelButton" TargetType="Button">
             <Setter Property="Height" Value="30"/>
             <Setter Property="Foreground" Value="White"/>
@@ -115,10 +116,12 @@
             <Grid>
             <StackPanel VerticalAlignment="Center" Margin="0,0,36,0">
                 <TextBlock FontSize="14" FontWeight="Bold" Foreground="#111827">
-                    <Run Text="Phân tích title"/><Run Text=" · " Foreground="#9CA3AF"/><Run Text="{Binding PlatformName, Mode=OneWay}" Foreground="#6B7280" FontWeight="SemiBold"/>
+                    <Run Text="{Binding PanelTitle, Mode=OneWay}"/><Run Text=" · " Foreground="#9CA3AF"/><Run Text="{Binding PlatformName, Mode=OneWay}" Foreground="#6B7280" FontWeight="SemiBold"/>
                 </TextBlock>
                 <TextBlock Text="{Binding Settings.Summary}" FontSize="11" Foreground="#9CA3AF"/>
             </StackPanel>
+            <Button Style="{StaticResource CopyButton}" Content="&#xE713;" Click="OpenSettings_Click" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    ToolTip="Settings (tài khoản AI, mô hình)" Margin="0"/>
             </Grid>
         </Border>
 
@@ -147,7 +150,7 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBox Style="{StaticResource InputBoxStyle}" Tag="Nhập title hoặc từ khóa để phân tích..."
+                    <TextBox Style="{StaticResource InputBoxStyle}" Tag="{Binding InputHint}"
                              Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="NoWrap" AcceptsReturn="False"
                              Height="36">
                         <TextBox.InputBindings>
@@ -165,7 +168,8 @@
                             </Button.Style>
                         </Button>
                         <Button Style="{StaticResource CopyButton}" Tag="{Binding InputText}" Click="Copy_Click" ToolTip="Copy nội dung" VerticalAlignment="Center" Margin="2,0,0,0"/>
-                        <Button Style="{StaticResource SearchButton}" Tag="{Binding InputText}" Click="SearchEtsy_Click" ToolTip="Tìm trên Etsy" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                        <Button Style="{StaticResource SearchButton}" Tag="{Binding InputText}" Click="SearchEtsy_Click" ToolTip="Tìm trên Etsy" VerticalAlignment="Center" Margin="2,0,0,0"
+                                Visibility="{Binding ShowEtsySearch, Converter={StaticResource BoolToVis}, FallbackValue=Visible}"/>
                         <!-- Hai nút dưới luôn hiện; không có link, hoặc người dùng đã sửa/nhập nội dung khác trong ô, thì mờ và không bấm được -->
                         <Button Click="OpenTitleLink_Click" ToolTip="Mở trang chi tiết trên web" VerticalAlignment="Center" Margin="2,0,0,0">
                             <Button.Style>
@@ -339,7 +343,7 @@
             </ScrollViewer>
 
             <!-- Chưa phân tích -->
-            <TextBlock Grid.Row="1" Text="Bấm nút Analyze cạnh title một product, hoặc nhập title/từ khóa bất kỳ ở ô trên rồi bấm Phân tích."
+            <TextBlock Grid.Row="1" Text="{Binding EmptyHint}"
                        Foreground="#6B7280" TextWrapping="Wrap" TextAlignment="Center"
                        HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="260" IsHitTestVisible="False">
                 <TextBlock.Style>

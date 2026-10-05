@@ -17,7 +17,7 @@ namespace ManageLogin.tools.reSearch.view
     /// <summary>
     /// Interaction logic for ReSearchView.xaml
     /// </summary>
-    public partial class ReSearchView : Window
+    public partial class ReSearchView : Window, ManageLogin.tools.common.IAiSettingsHost
     {
         private readonly SearchBrowser _etsy;
         private readonly EtsyDetailLoader _etsyDetails;

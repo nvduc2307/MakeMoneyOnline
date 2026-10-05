@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using ManageLogin.tools.common;
 
 namespace ManageLogin.tools.reSearch.view
 {
@@ -45,13 +46,13 @@ namespace ManageLogin.tools.reSearch.view
         /// <summary>Mở trang chi tiết của product đang phân tích (Amazon hoặc Etsy) trên web.</summary>
         private void OpenTitleLink_Click(object sender, RoutedEventArgs e)
         {
-            if (DataContext is ManageLogin.tools.reSearch.viewModel.AnalysisState { TitleUrl: { } url })
+            if (DataContext is IHasTitleUrl { TitleUrl: { } url })
                 ReSearchView.OpenInChrome(url);
         }
 
         private void OpenSettings_Click(object sender, RoutedEventArgs e)
         {
-            (Window.GetWindow(this) as ReSearchView)?.OpenSettings();
+            (Window.GetWindow(this) as IAiSettingsHost)?.OpenSettings();
         }
     }
 }

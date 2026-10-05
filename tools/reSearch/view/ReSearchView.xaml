@@ -707,8 +707,6 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="&#xE713;" FontFamily="Segoe MDL2 Assets" Style="{StaticResource PageButtonStyle}" Click="Settings_Click"
-                                ToolTip="Settings (tài khoản AI, mô hình)" Margin="0,0,10,0"/>
                         <TextBlock Text="{Binding RangeText}" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
                     </StackPanel>
 

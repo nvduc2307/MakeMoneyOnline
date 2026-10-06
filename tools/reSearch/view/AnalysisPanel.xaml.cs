@@ -39,8 +39,8 @@ namespace ManageLogin.tools.reSearch.view
         /// <summary>Điền title vào ô từ khóa Etsy (cột 3) rồi tìm luôn.</summary>
         private void SearchEtsy_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is Button { Tag: string title } && Window.GetWindow(this)?.DataContext is ManageLogin.tools.reSearch.viewModel.ReSearchViewModel vm)
-                vm.SearchEtsyByTitleCommand.Execute(title);
+            if (sender is Button { Tag: string title } && Window.GetWindow(this)?.DataContext is ISearchEtsyHost host)
+                host.SearchEtsyByTitleCommand.Execute(title);
         }
 
         /// <summary>Mở trang chi tiết của product đang phân tích (Amazon hoặc Etsy) trên web.</summary>

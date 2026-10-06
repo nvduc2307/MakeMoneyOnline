@@ -15,6 +15,18 @@ namespace ManageLogin.tools.reSearch.model
 
         public int Index { get; set; }
 
+        // Giá trị số lấy cùng lúc với thông tin ở trang sản phẩm Amazon (xem AmazonDetail.ApplyTo), dùng để sắp xếp.
+        /// <summary>Số ngày kể từ Date First Available; null khi chưa biết.</summary>
+        public int? ListedDays { get; set; }
+        /// <summary>Best Sellers Rank (số nhỏ = bán chạy hơn); null khi chưa biết.</summary>
+        public long? Bsr { get; set; }
+        /// <summary>Số đánh giá (ratings) của sản phẩm; null khi chưa biết.</summary>
+        public int? Ratings { get; set; }
+        /// <summary>Ước tính số đơn 30 ngày; null khi chưa đủ dữ liệu.</summary>
+        public double? Est30 { get; set; }
+        /// <summary>Mức độ theo ước tính bán 30 ngày: 0 Thấp, 1 Trung bình, 2 Cao; null khi chưa biết (ngưỡng như dòng ước tính).</summary>
+        public int? LevelRank => Est30 == null ? null : Est30 < 10 ? 0 : Est30 < 60 ? 1 : 2;
+
         public const string BrandWaiting = "Đang chờ lấy brand...";
 
         /// <summary>Brand lấy từ trang Amazon (API MerchTrends không có brand); tải nền sau khi hiện danh sách.</summary>

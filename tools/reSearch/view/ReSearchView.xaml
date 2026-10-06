@@ -1229,7 +1229,7 @@
                                 <TextBlock Text="{Binding PriceText}" FontSize="12" FontWeight="SemiBold" Foreground="#EA580C" Margin="0,2,0,0"/>
                                 <TextBlock Text="{Binding DetailLine}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DetailLine}" Margin="0,4,0,0"/>
                                 <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{Binding EstimateBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"
-                                           ToolTip="Ước tính = số review × 10, quy đổi theo số ngày đã đăng. Etsy không công khai doanh số từng listing.">
+                                           ToolTip="{Binding EstimateTip}">
                                     <Run Text="{Binding EstimateLine, Mode=OneWay}"/><Run Text="{Binding DataContext.EtsyCompetitionText, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" FontWeight="Bold" Foreground="{Binding DataContext.EtsyCompetitionBrush, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"/>
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">

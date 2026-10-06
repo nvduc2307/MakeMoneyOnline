@@ -20,10 +20,22 @@ namespace ManageLogin.tools.reSearch.model
         // Thông tin bán hàng lấy nền từ trang listing (xem EtsyDetailLoader), cập nhật dần sau khi danh sách hiện ra.
         [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] private string _detailLine = "Đang lấy thông tin bán hàng...";
         [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] private string _estimateLine = "";
+
+        /// <summary>Giải thích cách ước tính số bán 30 ngày của riêng listing này (hiện ở tooltip).</summary>
+        [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] private string _estimateTip = "Etsy không công khai doanh số từng listing; số bán 30 ngày chỉ là ước tính để so sánh tương đối.";
         [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] private Brush _estimateBrush = Brushes.Gray;
 
         /// <summary>Số ngày kể từ khi listing được đăng; null khi chưa lấy được (đang tải hoặc không đọc được).</summary>
         public int? ListedDays { get; set; }
+
+        /// <summary>Ước tính số đơn 30 ngày (xem EtsyDetailLoader); null khi chưa đủ dữ liệu.</summary>
+        public double? Est30 { get; set; }
+
+        /// <summary>Số review của listing (xem EtsyDetailLoader); null khi chưa biết.</summary>
+        public int? Reviews { get; set; }
+
+        /// <summary>Mức độ theo ước tính bán 30 ngày: 0 Thấp, 1 Trung bình, 2 Cao; null khi chưa biết (ngưỡng như dòng ước tính).</summary>
+        public int? LevelRank => Est30 == null ? null : Est30 < 5 ? 0 : Est30 < 30 ? 1 : 2;
 
         /// <summary>Link gọn để copy.</summary>
         public string LinkText => Url.AbsoluteUri;

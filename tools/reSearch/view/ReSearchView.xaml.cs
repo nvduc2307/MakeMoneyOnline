@@ -67,7 +67,7 @@ namespace ManageLogin.tools.reSearch.view
         }
 
         // ===== Script chạy trong trang tìm kiếm để lấy kết quả =====
-        private const string EtsyScrapeScript = @"(() => {
+        internal const string EtsyScrapeScript = @"(() => {
   const cards = [...document.querySelectorAll('div[data-listing-id].v2-listing-card, div.js-merch-stash-check-listing[data-listing-id]')];
   const seen = new Set(); const out = [];
   for (const c of cards) {
@@ -87,7 +87,7 @@ namespace ManageLogin.tools.reSearch.view
   return JSON.stringify({ total: m ? m[1] : '', items: out });
 })()";
 
-        private static List<EtsyItem> ParseEtsy(System.Text.Json.JsonElement root) =>
+        internal static List<EtsyItem> ParseEtsy(System.Text.Json.JsonElement root) =>
             root.EnumerateArray().Select(e => new EtsyItem
             {
                 Id = e.GetProperty("id").GetString() ?? "",

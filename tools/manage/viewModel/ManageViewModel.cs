@@ -77,6 +77,24 @@ namespace ManageLogin.tools.manage.viewModel
             _merchTrendsWindow.Show();
         }
 
+        private const string FindProductKey = "find-product";
+        private ManageLogin.tools.findProduct.view.FindProductView? _findProductWindow;
+
+        /// <summary>Mở cửa sổ Find Product (Amazon | Etsy | AI); đang mở rồi thì đưa lên phía trước.</summary>
+        private void OpenFindProduct()
+        {
+            if (_findProductWindow != null)
+            {
+                if (_findProductWindow.WindowState == WindowState.Minimized) _findProductWindow.WindowState = WindowState.Maximized;
+                _findProductWindow.Activate();
+                return;
+            }
+
+            _findProductWindow = new ManageLogin.tools.findProduct.view.FindProductView();
+            _findProductWindow.Closed += (_, _) => _findProductWindow = null;
+            _findProductWindow.Show();
+        }
+
         private const string GoogleTrendsKey = "google-trends";
         private ManageLogin.tools.gTrends.view.GoogleTrendsView? _googleTrendsWindow;
 
@@ -117,6 +135,7 @@ namespace ManageLogin.tools.manage.viewModel
                 new() { Icon = "", Label = "Nhật ký hoạt động", ContentKey = "activity-log" },
                 new() { Icon = "", Label = "Merch Trends", ContentKey = MerchTrendsKey },
                 new() { Icon = "", Label = "Google Trends", ContentKey = GoogleTrendsKey },
+                new() { Icon = "", Label = "Find Product", ContentKey = FindProductKey },
                 new() { Icon = "", Label = "Trung tâm hỗ trợ", ShowStatusDot = true },
             };
 
@@ -269,6 +288,12 @@ namespace ManageLogin.tools.manage.viewModel
                 if (selected.ContentKey == MerchTrendsKey)
                 {
                     OpenMerchTrends();
+                    return;
+                }
+
+                if (selected.ContentKey == FindProductKey)
+                {
+                    OpenFindProduct();
                     return;
                 }
 

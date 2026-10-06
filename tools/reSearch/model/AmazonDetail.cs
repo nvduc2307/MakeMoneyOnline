@@ -16,7 +16,10 @@ namespace ManageLogin.tools.reSearch.model
             p.PriceText = CurrencyConverter.ToUsd(Price);   // hiện thành dòng riêng, cùng kiểu giá bên Etsy
 
             if (DateTime.TryParseExact(FirstAvailable, "MMMM d, yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var listed))
-                parts.Add($"Đăng: {listed:MMM d, yyyy} ({Math.Max(1, (int)(DateTime.Today - listed).TotalDays)} ngày)");
+            {
+                p.ListedDays = Math.Max(1, (int)(DateTime.Today - listed).TotalDays);
+                parts.Add($"Đăng: {listed:MMM d, yyyy} ({p.ListedDays} ngày)");
+            }
             if (Bsr != null) parts.Add($"BSR #{Bsr:N0}");
             if (Ratings > 0) parts.Add($"{Ratings:N0} ratings");
             p.DetailLine = parts.Count > 0 ? string.Join(" · ", parts) : "Không đọc được thông tin bán hàng";
@@ -33,6 +36,10 @@ namespace ManageLogin.tools.reSearch.model
                 est30 = EstimateFromBsr(Bsr.Value);
                 source = "ước tính từ BSR";
             }
+
+            p.Bsr = Bsr;
+            p.Ratings = Ratings > 0 ? Ratings : null;
+            p.Est30 = est30;
 
             if (est30 == null)
             {

@@ -6,7 +6,7 @@ using ManageLogin.tools.reSearch.model;
 
 namespace ManageLogin.tools.reSearch.viewModel
 {
-    public partial class ReSearchViewModel : ObservableObject
+    public partial class ReSearchViewModel : ObservableObject, ManageLogin.tools.common.ISearchEtsyHost
     {
         private readonly MerchTrendsCrawler _crawler = new();
         private List<TrendItem> _all = new();
@@ -212,6 +212,8 @@ namespace ManageLogin.tools.reSearch.viewModel
         }
 
         // ===== Analyze title bằng AI (Gemini hoặc Claude): kết quả hiện ở hàng 2 của cột tương ứng =====
+        System.Windows.Input.ICommand ManageLogin.tools.common.ISearchEtsyHost.SearchEtsyByTitleCommand => SearchEtsyByTitleCommand;
+
         public AiSettingsViewModel AiSettings { get; } = new();
         public AnalysisState AmazonAnalysis { get; }
         public AnalysisState EtsyAnalysis { get; }

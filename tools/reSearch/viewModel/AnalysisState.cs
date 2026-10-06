@@ -8,7 +8,7 @@ namespace ManageLogin.tools.reSearch.viewModel
     /// <summary>Trạng thái phân tích title của một cột (mỗi cột có kết quả riêng ở hàng 2).</summary>
     public partial class AnalysisState : ObservableObject, IHasTitleUrl
     {
-        private readonly string _platform;
+        private string _platform;
         private CancellationTokenSource? _cts;
         private (string Title, string? Keyword, string? ImageUrl)? _pending;   // đang chờ người dùng nhập API key
 
@@ -28,7 +28,8 @@ namespace ManageLogin.tools.reSearch.viewModel
             };
         }
 
-        public string PlatformName => _platform;
+        /// <summary>Tên nền tảng hiện ở header và đưa vào prompt; tool dùng chung một khung cho nhiều nền tảng thì đổi theo từng lần phân tích.</summary>
+        public string PlatformName { get => _platform; set => SetProperty(ref _platform, value); }
 
         // Chuỗi hiển thị của AnalysisPanel (tool khác dùng chung panel sẽ tự đặt chuỗi riêng)
         public bool ShowEtsySearch => true;

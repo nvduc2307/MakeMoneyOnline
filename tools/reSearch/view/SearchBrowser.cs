@@ -64,6 +64,24 @@ namespace ManageLogin.tools.reSearch.view
                         var items = root.ValueKind == JsonValueKind.Array ? root : root.GetProperty("items");
                         if (items.GetArrayLength() > 0)
                         {
+                            // Trang có thể còn đang vẽ thêm kết quả: chờ cho tới khi số kết quả không đổi qua 2 lần đọc liên tiếp (tối đa ~8 giây),
+                            // nếu không sẽ chỉ lấy được một phần trang (ví dụ 18 thay vì ~65 listing).
+                            var count = items.GetArrayLength();
+                            for (int stable = 0, reads = 0; stable < 2 && reads < 8; reads++)
+                            {
+                                await Task.Delay(1000);
+                                if (version != _version) return;
+                                try
+                                {
+                                    var again = JsonSerializer.Deserialize<string>(await _browser.CoreWebView2.ExecuteScriptAsync(_script));
+                                    if (string.IsNullOrEmpty(again)) continue;
+                                    var againRoot = JsonDocument.Parse(again).RootElement.Clone();
+                                    var againItems = againRoot.ValueKind == JsonValueKind.Array ? againRoot : againRoot.GetProperty("items");
+                                    if (againItems.GetArrayLength() == count) stable++;
+                                    else { count = againItems.GetArrayLength(); root = againRoot; stable = 0; }
+                                }
+                                catch (Exception) { /* trang đang chuyển hướng: giữ kết quả đã có */ break; }
+                            }
                             Completed?.Invoke(root);
                             return;
                         }

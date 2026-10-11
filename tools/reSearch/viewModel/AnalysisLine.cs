@@ -64,9 +64,14 @@ namespace ManageLogin.tools.reSearch.viewModel
             {
                 if (field is not { } f) return;
                 var value = f.Value.Trim();
+                var shown = value;
                 if (f.Label.StartsWith("Title", StringComparison.OrdinalIgnoreCase))
                     value = TrailingCount.Replace(value, "").Trim();
-                result.Add(new AnalysisLine { Text = $"{f.Label}: {f.Value.Trim()}" });
+                else if (f.Label.StartsWith("Bullet", StringComparison.OrdinalIgnoreCase))
+                    // Bullet 1 / Bullet 2 của listing Merch tối đa 256 ký tự: AI đôi khi viết dài hơn dù prompt đã dặn,
+                    // nên cắt cứng tại đây để cả nội dung hiển thị lẫn bản copy dán vào Merch đều không vượt giới hạn.
+                    value = shown = ClampBullet(value);
+                result.Add(new AnalysisLine { Text = $"{f.Label}: {shown}" });
                 listingCopy.Add($"{f.Label}: {value}");
                 field = null;
             }
@@ -129,6 +134,29 @@ namespace ManageLogin.tools.reSearch.viewModel
             }
 
             return result;
+        }
+
+        /// <summary>Giới hạn ký tự của mỗi Bullet trong listing Amazon Merch.</summary>
+        public const int MaxBulletLength = 256;
+
+        /// <summary>
+        /// Gộp bullet về một dòng và nếu dài quá <see cref="MaxBulletLength"/> thì cắt cho gọn: ưu tiên cắt ở cuối câu
+        /// gần giới hạn nhất (nếu không quá sớm), không thì cắt ở khoảng trắng để không đứt giữa từ; bỏ dấu câu thừa ở đuôi.
+        /// </summary>
+        private static string ClampBullet(string value)
+        {
+            var text = Regex.Replace(value, @"\s+", " ").Trim();
+            if (text.Length <= MaxBulletLength) return text;
+
+            var head = text[..MaxBulletLength];
+            var cut = head.LastIndexOfAny(new[] { '.', '!', '?' });
+            if (cut < MaxBulletLength / 2)
+            {
+                // Không có cuối câu hợp lý: cắt tại khoảng trắng cuối cùng, chỉ khi nó không làm mất quá nửa nội dung.
+                var space = head.LastIndexOf(' ');
+                cut = space >= MaxBulletLength / 2 ? space - 1 : MaxBulletLength - 1;
+            }
+            return head[..(cut + 1)].TrimEnd(' ', ',', ';', ':', '-', '–', '—');
         }
 
         /// <summary>Tìm dòng kết luận đầu tiên của mục rồi tô màu dòng đó (và tiêu đề mục nếu cần).</summary>

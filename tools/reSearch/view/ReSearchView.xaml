@@ -772,7 +772,7 @@
                     <StackPanel VerticalAlignment="Center" Margin="0,0,90,0">
                         <TextBlock Text="Merch Amazon" FontSize="15" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
                         <TextBlock FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis">
-                            <Run Text="Từ khóa: "/><Run Text="{Binding SearchKeyword, Mode=OneWay, FallbackValue=Chưa chọn trend}" FontWeight="Bold" FontSize="12" Foreground="{StaticResource DarkBrush}"/><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource InlineCopyButtonStyle}" Tag="{Binding SearchKeyword}" Click="CopyTitle_Click" ToolTip="Copy từ khóa"/></InlineUIContainer><Run Text="{Binding ProductsInfo, Mode=OneWay, StringFormat=' · {0}'}"/><Run Text="{Binding CompetitionText, Mode=OneWay}" FontWeight="Bold" Foreground="{Binding CompetitionBrush, Mode=OneWay}"/>
+                            <Run Text="Từ khóa: "/><Run Text="{Binding SearchKeyword, Mode=OneWay, FallbackValue=Chưa chọn trend}" FontWeight="Bold" FontSize="12" Foreground="{StaticResource DarkBrush}"/><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource InlineCopyButtonStyle}" Tag="{Binding SearchKeyword}" Click="CopyTitle_Click" ToolTip="Copy từ khóa"/></InlineUIContainer><Run Text="{Binding ProductsInfo, Mode=OneWay, StringFormat=' · {0}'}"/><Run Text="{Binding DemandText, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource DarkBrush}"/>
                         </TextBlock>
                     </StackPanel>
                     <!-- Đặt vị trí giao hàng Amazon (Mỹ) để Amazon hiện giá; trong lúc khung Amazon đang mở thì nút đổi thành "Xong" -->
@@ -891,8 +891,8 @@
                                 <Image Source="{Binding Image}" Stretch="Uniform" Margin="2"/>
                             </Border>
 
-                            <!-- Toàn bộ nội dung bên phải ảnh (title + thông tin bán hàng) tô nền theo mức cạnh tranh -->
-                            <Border Grid.Column="2" Margin="14,0,0,0" VerticalAlignment="Center" CornerRadius="4" Padding="8,4" Background="{Binding DataContext.CompetitionBackground, RelativeSource={RelativeSource AncestorType=Window}}">
+                            <!-- Nội dung bên phải ảnh: title + brand/giá + rank (BSR) + nhu cầu 30 ngày -->
+                            <Border Grid.Column="2" Margin="14,0,0,0" VerticalAlignment="Center" Padding="8,4">
                             <StackPanel>
                                 <TextBlock TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="58"
                                            FontWeight="SemiBold" LineHeight="19" LineStackingStrategy="BlockLineHeight">
@@ -903,7 +903,7 @@
                                         Command="{Binding DataContext.SearchEtsyByTitleCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                         CommandParameter="{Binding Title}"/></InlineUIContainer><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource CopyLinkButtonStyle}" Tag="{Binding LinkText}" Click="CopyTitle_Click" ToolTip="Copy link"/></InlineUIContainer>
                                 </TextBlock>
-                                <!-- Khối thông tin bán hàng: nền tô theo mức cạnh tranh của trend (thấp xanh lá / trung bình vàng cam / cao đỏ) -->
+                                <!-- Khối thông tin bán hàng -->
                                 <Border ToolTip="{Binding Asin, StringFormat=ASIN: {0}}" Margin="0,4,0,0">
                                 <StackPanel>
                                 <StackPanel Orientation="Horizontal">
@@ -938,10 +938,24 @@
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
-                                <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{Binding EstimateBrush}" TextTrimming="CharacterEllipsis"
+                                <!-- Rank: hạng bán chạy BSR (số nhỏ = bán chạy hơn) -->
+                                <TextBlock Text="{Binding RankLine}" FontSize="12" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" TextTrimming="CharacterEllipsis"
+                                           ToolTip="Best Sellers Rank của Clothing, Shoes &amp; Jewelry: số càng nhỏ thì càng bán chạy." Margin="0,3,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding RankLine}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <!-- Nhu cầu: ước tính số đơn 30 ngày -->
+                                <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{Binding EstimateBrush}" TextTrimming="CharacterEllipsis"
                                            ToolTip="Số bán 30 ngày là ước tính (Amazon không công khai doanh số): dùng số 'bought in past month' nếu Amazon hiện, không thì quy đổi từ BSR. Chỉ để so sánh tương đối."
                                            Margin="0,2,0,0">
-                                    <Run Text="{Binding EstimateLine, Mode=OneWay}"/><Run Text="{Binding DataContext.CompetitionText, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" FontWeight="Bold" Foreground="{Binding DataContext.CompetitionBrush, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"/>
+                                    <Run Text="{Binding EstimateLine, Mode=OneWay}"/>
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Style.Triggers>
@@ -1092,7 +1106,7 @@
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Etsy" FontSize="15" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
                         <TextBlock FontSize="11" Foreground="{StaticResource MutedBrush}">
-                            <Run Text="{Binding EtsyInfo, Mode=OneWay}"/><Run Text="{Binding EtsyCompetitionText, Mode=OneWay}" FontWeight="Bold" Foreground="{Binding EtsyCompetitionBrush, Mode=OneWay}"/>
+                            <Run Text="{Binding EtsyInfo, Mode=OneWay}"/>
                         </TextBlock>
                     </StackPanel>
                     <!-- Nhập từ khóa rồi Enter (hoặc bấm nút tìm) để tìm trên Etsy -->
@@ -1213,8 +1227,8 @@
                                 <Image Source="{Binding Image}" Stretch="Uniform" Margin="2"/>
                             </Border>
 
-                            <!-- Toàn bộ nội dung bên phải ảnh (title + thông tin bán hàng) tô nền theo mức cạnh tranh -->
-                            <Border Grid.Column="2" Margin="14,0,0,0" VerticalAlignment="Center" CornerRadius="4" Padding="8,4" Background="{Binding DataContext.EtsyCompetitionBackground, RelativeSource={RelativeSource AncestorType=Window}}">
+                            <!-- Nội dung bên phải ảnh (title + thông tin bán hàng) -->
+                            <Border Grid.Column="2" Margin="14,0,0,0" VerticalAlignment="Center" Padding="8,4">
                             <StackPanel>
                                 <TextBlock TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="58"
                                            FontWeight="SemiBold" LineHeight="19" LineStackingStrategy="BlockLineHeight">
@@ -1230,7 +1244,7 @@
                                 <TextBlock Text="{Binding DetailLine}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DetailLine}" Margin="0,4,0,0"/>
                                 <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{Binding EstimateBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"
                                            ToolTip="{Binding EstimateTip}">
-                                    <Run Text="{Binding EstimateLine, Mode=OneWay}"/><Run Text="{Binding DataContext.EtsyCompetitionText, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" FontWeight="Bold" Foreground="{Binding DataContext.EtsyCompetitionBrush, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"/>
+                                    <Run Text="{Binding EstimateLine, Mode=OneWay}"/>
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Style.Triggers>

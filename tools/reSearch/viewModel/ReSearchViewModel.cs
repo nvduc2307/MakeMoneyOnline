@@ -90,10 +90,8 @@ namespace ManageLogin.tools.reSearch.viewModel
         [ObservableProperty] private string? _productsError;
         [ObservableProperty] private string _productsInfo = "";
 
-        /// <summary>Mức cạnh tranh của trend đang xem (theo số ASIN), tô màu theo mức, hiện cạnh số products ở header cột 2.</summary>
-        [ObservableProperty] private string _competitionText = "";
-        [ObservableProperty] private System.Windows.Media.Brush _competitionBrush = System.Windows.Media.Brushes.Gray;
-        [ObservableProperty] private System.Windows.Media.Brush _competitionBackground = System.Windows.Media.Brushes.Transparent;
+        /// <summary>Tóm tắt nhu cầu của trend đang xem (điểm, tốc độ tăng, ASIN mới), hiện cạnh số products ở header cột 2.</summary>
+        [ObservableProperty] private string _demandText = "";
 
         [ObservableProperty] private int _productPageIndex;
         [ObservableProperty] private int _productPageSize = 20;
@@ -185,10 +183,7 @@ namespace ManageLogin.tools.reSearch.viewModel
 
                 ProductRangeText = slice.Count == 0 ? "0 products" : $"{skip + 1}–{skip + slice.Count} / {ProductTotal}";
                 ProductsInfo = $"{ProductTotal} products";
-                var level = trend.TotalAsins > 0 ? AmazonDetail.CompetitionLevel(trend.TotalAsins) : "";
-                CompetitionText = level.Length > 0 ? $" · Cạnh tranh: {level}" : "";
-                CompetitionBrush = level.Length > 0 ? AmazonDetail.CompetitionBrush(level) : System.Windows.Media.Brushes.Gray;
-                CompetitionBackground = level.Length > 0 ? AmazonDetail.CompetitionBackground(level) : System.Windows.Media.Brushes.Transparent;
+                DemandText = $" · Nhu cầu: điểm {trend.ScoreText} · tăng {trend.Velocity:0.0}× · +{trend.NewAsins} ASIN mới";
                 BuildProductPageButtons();
                 _ = AutoLoadBrandsAsync(slice);   // tự lấy brand của các dòng đang hiện, lần lượt từng dòng
             }
@@ -283,11 +278,6 @@ namespace ManageLogin.tools.reSearch.viewModel
         private string? _etsyTotalText;     // tổng số kết quả Etsy báo, ví dụ "786" hoặc "1,000+"
         [ObservableProperty] private int _etsyPageSize = 20;
         [ObservableProperty] private int _etsyTotalPages = 1;
-
-        /// <summary>Mức cạnh tranh của từ khóa Etsy (theo tổng số kết quả), tô màu như cột 2.</summary>
-        [ObservableProperty] private string _etsyCompetitionText = "";
-        [ObservableProperty] private System.Windows.Media.Brush _etsyCompetitionBrush = System.Windows.Media.Brushes.Gray;
-        [ObservableProperty] private System.Windows.Media.Brush _etsyCompetitionBackground = System.Windows.Media.Brushes.Transparent;
 
         /// <summary>Lọc listing Etsy theo ngày đăng: 0 = tất cả, 7/30/60/90 = chỉ giữ listing đăng trong số ngày đó.
         /// Ngày đăng được lấy nền từng listing nên listing chưa có ngày vẫn hiện cho tới khi biết.</summary>
@@ -428,10 +418,6 @@ namespace ManageLogin.tools.reSearch.viewModel
                 EtsyPage + (more ? 1 : 0)));
 
             EtsyInfo = $"{_etsyTotalText ?? all.Count.ToString()} products";
-            var etsyLevel = totalNumber > 0 ? AmazonDetail.EtsyCompetitionLevel(totalNumber) : "";
-            EtsyCompetitionText = etsyLevel.Length > 0 ? $" · Cạnh tranh: {etsyLevel}" : "";
-            EtsyCompetitionBrush = etsyLevel.Length > 0 ? AmazonDetail.CompetitionBrush(etsyLevel) : System.Windows.Media.Brushes.Gray;
-            EtsyCompetitionBackground = etsyLevel.Length > 0 ? AmazonDetail.CompetitionBackground(etsyLevel) : System.Windows.Media.Brushes.Transparent;
             // Cùng định dạng với cột 2: "1–20 / 786".
             EtsyPageInfo = slice.Count == 0 ? "0 products" : $"{slice[0].Index}–{slice[^1].Index} / {_etsyTotalText ?? slice.Count.ToString()}";
             EtsyPages.Clear();
@@ -516,6 +502,7 @@ namespace ManageLogin.tools.reSearch.viewModel
                 p.Brand = ProductItem.BrandWaiting;
                 p.PriceText = "";
                 p.DetailLine = "";
+                p.RankLine = "";
                 p.EstimateLine = "";
             }
             _ = AutoLoadBrandsAsync(Products.ToList());

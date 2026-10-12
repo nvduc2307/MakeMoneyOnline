@@ -29,16 +29,19 @@ namespace ManageLogin.tools.findProduct.viewModel
                 if (EtsyHideIp) _ = CheckEtsyIpAsync(immediate: true);
             };
 
-            // Mặc định: cả hai cột ẩn sản phẩm dính bản quyền / nhãn hiệu (AI kiểm tra khi trang đầu tiên hiện ra, nên gán trực tiếp ô tích).
-            _amazonHideIp = true;
-            _etsyHideIp = true;
-            // Cột Merch Amazon chỉ cần ô tích trên, không có điều kiện lọc mặc định. Cột Etsy có thêm: bán 30 ngày ≥ 30 đơn, đăng trong vòng 100 ngày.
+            // Mặc định: cả hai cột chỉ lấy sản phẩm, chưa dùng AI kiểm tra bản quyền / nhãn hiệu (người dùng tự tích ô "ẩn" khi cần).
+            _amazonHideIp = false;
+            _etsyHideIp = false;
+            // Cả hai cột mặc định lọc tiêu đề chứa "T-Shirt". Cột Etsy có thêm: bán 30 ngày ≥ 30 đơn, đăng trong vòng 100 ngày.
+            AmazonFilters.Add(new FilterCondition(AmazonFilterFields, RefreshAmazonConditions) { Field = FilterFields.Title, Operator = "chứa", Value = "T-Shirt" });
+            _showAmazonFilters = true;
             AddDefaultFilters(EtsyFilters, EtsyFilterFields, RefreshEtsyConditions);
             _showEtsyFilters = true;
         }
 
         private static void AddDefaultFilters(ObservableCollection<FilterCondition> filters, IReadOnlyList<string> fields, Action changed)
         {
+            filters.Add(new FilterCondition(fields, changed) { Field = FilterFields.Title, Operator = "chứa", Value = "T-Shirt" });
             filters.Add(new FilterCondition(fields, changed) { Field = FilterFields.Sales, Operator = "≥", Value = "30" });
             filters.Add(new FilterCondition(fields, changed) { Field = FilterFields.Days, Operator = "≤", Value = "100" });
         }
@@ -587,6 +590,7 @@ MỨC chỉ được là một trong: AN TOÀN, NGHI NGỜ, VI PHẠM. Không th
                 p.Brand = ProductItem.BrandWaiting;
                 p.PriceText = "";
                 p.DetailLine = "";
+                p.RankLine = "";
                 p.EstimateLine = "";
             }
             _ = AutoLoadBrandsAsync(Products.ToList());

@@ -29,7 +29,10 @@ namespace ManageLogin.tools.reSearch.model
         public int? ListedDays { get; set; }
 
         /// <summary>Ước tính số đơn 30 ngày (xem EtsyDetailLoader); null khi chưa đủ dữ liệu.</summary>
-        public double? Est30 { get; set; }
+        public double? Est30 { get => _est30; set { _est30 = value; OnPropertyChanged(nameof(IsHighSales)); } }
+        private double? _est30;
+        /// <summary>Bán được nhiều (mức Cao: từ 30 đơn/30 ngày) → Find Product tô nền xanh.</summary>
+        public bool IsHighSales => LevelRank == 2;
 
         /// <summary>Số review của listing (xem EtsyDetailLoader); null khi chưa biết.</summary>
         public int? Reviews { get; set; }

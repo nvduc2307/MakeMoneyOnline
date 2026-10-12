@@ -20,9 +20,9 @@ namespace ManageLogin.tools.reSearch.model
                 p.ListedDays = Math.Max(1, (int)(DateTime.Today - listed).TotalDays);
                 parts.Add($"Đăng: {listed:MMM d, yyyy} ({p.ListedDays} ngày)");
             }
-            if (Bsr != null) parts.Add($"BSR #{Bsr:N0}");
             if (Ratings > 0) parts.Add($"{Ratings:N0} ratings");
-            p.DetailLine = parts.Count > 0 ? string.Join(" · ", parts) : "Không đọc được thông tin bán hàng";
+            p.DetailLine = parts.Count > 0 ? string.Join(" · ", parts) : (Bsr != null ? "" : "Không đọc được thông tin bán hàng");
+            p.RankLine = Bsr != null ? $"Rank (BSR): #{Bsr:N0}" : "Rank (BSR): chưa đọc được";
 
             double? est30 = null;
             string source = "";
@@ -43,13 +43,13 @@ namespace ManageLogin.tools.reSearch.model
 
             if (est30 == null)
             {
-                p.EstimateLine = "30 ngày gần nhất: chưa đủ dữ liệu để ước tính";
+                p.EstimateLine = "Nhu cầu 30 ngày: chưa đủ dữ liệu để ước tính";
                 p.EstimateBrush = Solid("#6B7280");
                 return;
             }
 
             var (label, color) = est30 < 10 ? ("Thấp", "#6B7280") : est30 < 60 ? ("Trung bình", "#B45309") : ("Cao", "#047857");
-            p.EstimateLine = $"30 ngày gần nhất: ~{Math.Round(est30.Value):N0} đơn ({source}) · {label}";
+            p.EstimateLine = $"Nhu cầu 30 ngày: {label} · ~{Math.Round(est30.Value):N0} đơn ({source})";
             p.EstimateBrush = Solid(color);
         }
 
@@ -59,6 +59,8 @@ namespace ManageLogin.tools.reSearch.model
         /// </summary>
         public static double EstimateFromBsr(long bsr) => 30 * 30000.0 / Math.Pow(Math.Max(1, bsr), 0.95);
 
+        // Các hàm mức cạnh tranh dưới đây không còn dùng ở tool reSearch (đã bỏ tô màu), nhưng tool findProduct vẫn dùng để lọc/hiển thị.
+
         /// <summary>Mức cạnh tranh của một trend theo số ASIN (ngưỡng do tôi đặt: dưới 50 thấp, dưới 200 trung bình, từ 200 trở lên cao).</summary>
         public static string CompetitionLevel(int totalAsins) =>
             totalAsins < 50 ? "Thấp" : totalAsins < 200 ? "Trung bình" : "Cao";
@@ -67,7 +69,7 @@ namespace ManageLogin.tools.reSearch.model
         public static string EtsyCompetitionLevel(int totalResults) =>
             totalResults < 300 ? "Thấp" : totalResults < 1000 ? "Trung bình" : "Cao";
 
-        /// <summary>Màu nền nhạt theo mức cạnh tranh, dùng tô khối thông tin bán hàng của mỗi dòng product.</summary>
+        /// <summary>Màu nền nhạt theo mức cạnh tranh.</summary>
         public static Brush CompetitionBackground(string level) => Solid(level switch
         {
             "Thấp" => "#ECFDF5",

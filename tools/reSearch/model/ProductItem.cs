@@ -23,7 +23,10 @@ namespace ManageLogin.tools.reSearch.model
         /// <summary>Số đánh giá (ratings) của sản phẩm; null khi chưa biết.</summary>
         public int? Ratings { get; set; }
         /// <summary>Ước tính số đơn 30 ngày; null khi chưa đủ dữ liệu.</summary>
-        public double? Est30 { get; set; }
+        public double? Est30 { get => _est30; set { _est30 = value; OnPropertyChanged(nameof(IsHighSales)); } }
+        private double? _est30;
+        /// <summary>Bán được nhiều (mức Cao: từ 60 đơn/30 ngày) → Find Product tô nền xanh.</summary>
+        public bool IsHighSales => LevelRank == 2;
         /// <summary>Mức độ theo ước tính bán 30 ngày: 0 Thấp, 1 Trung bình, 2 Cao; null khi chưa biết (ngưỡng như dòng ước tính).</summary>
         public int? LevelRank => Est30 == null ? null : Est30 < 10 ? 0 : Est30 < 60 ? 1 : 2;
 
@@ -36,6 +39,8 @@ namespace ManageLogin.tools.reSearch.model
         // Thông tin lấy cùng lúc với brand từ trang sản phẩm Amazon (xem AmazonDetail.ApplyTo).
         [ObservableProperty] private string _priceText = "";
         [ObservableProperty] private string _detailLine = "";
+        /// <summary>Dòng hạng bán chạy (BSR), hiện nổi bật phía trên dòng nhu cầu.</summary>
+        [ObservableProperty] private string _rankLine = "";
         [ObservableProperty] private string _estimateLine = "";
         [ObservableProperty] private Brush _estimateBrush = Brushes.Gray;
 

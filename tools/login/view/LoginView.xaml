@@ -5,11 +5,16 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:act="clr-namespace:ManageLogin.tools.login.action"
+    xmlns:local="clr-namespace:ManageLogin.tools.login.view"
     mc:Ignorable="d"
     Title="ManageLogin"
     WindowStartupLocation="CenterScreen"
     WindowState="Maximized"
     ResizeMode="NoResize"
+    UseLayoutRounding="True"
+    SnapsToDevicePixels="True"
+    TextOptions.TextFormattingMode="Display"
+    TextOptions.TextRenderingMode="ClearType"
     d:DesignHeight="680" d:DesignWidth="1100"
     Background="{StaticResource PageBackgroundBrush}">
 
@@ -182,20 +187,37 @@
             </Border>
         </Grid>
 
-        <!-- Dòng "hoặc Đăng ký" -->
+        <!-- Dòng "hoặc Đăng ký": ẩn nhưng vẫn giữ chỗ (Hidden, không phải Collapsed) khi ở thẻ đăng ký,
+             để thẻ đăng ký và thẻ đăng nhập cùng nằm giữa màn hình, không bị nhích lên/xuống. -->
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsRegisterMode}" Value="True">
+                            <Setter Property="Visibility" Value="Hidden"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
             <TextBlock Text="hoặc " FontSize="12" Foreground="{StaticResource TextSubtleBrush}"/>
             <Button Content="Đăng ký" Style="{StaticResource LinkButtonStyle}" Command="{Binding GoToSignupCommand}"/>
         </StackPanel>
 
         <!-- Thẻ đăng nhập -->
-        <Border Grid.Row="2" Background="{StaticResource CardBackgroundBrush}" CornerRadius="20"
-                Width="420" Padding="36,32,36,28" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <!-- Bóng đổ nằm ở Border riêng phía sau: gắn Effect lên chính thẻ chứa chữ sẽ khiến WPF vẽ chữ thành bitmap và bị mờ. -->
+        <Grid Grid.Row="2" Width="420" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Border Background="{StaticResource CardBackgroundBrush}" CornerRadius="20" IsHitTestVisible="False">
             <Border.Effect>
                 <DropShadowEffect Color="#000000" Opacity="0.10" BlurRadius="24" ShadowDepth="6" Direction="270"/>
             </Border.Effect>
-
-            <StackPanel>
+        </Border>
+        <!-- Thẻ đăng ký nằm cùng ô với thẻ đăng nhập; chỉ một trong hai hiện tại một thời điểm. -->
+        <local:RegisterControl DataContext="{Binding Register}"
+                               Visibility="{Binding IsRegisterMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
+        <Border Background="{StaticResource CardBackgroundBrush}" CornerRadius="20" Padding="36,32,36,28"
+                Visibility="{Binding IsRegisterMode, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+          <Grid>
+            <StackPanel IsEnabled="{Binding IsBusy, Converter={StaticResource BoolInverseConverter}}">
                 <TextBlock Text="Đăng nhập" FontSize="20" FontWeight="ExtraBold" Foreground="{StaticResource TextMutedBrush}"/>
 
                 <!-- Tab Owner / Member -->
@@ -302,6 +324,33 @@
                     <Hyperlink Foreground="{StaticResource PrimaryBrush}">Chính sách bảo mật</Hyperlink>.
                 </TextBlock>
             </StackPanel>
+
+            <!-- Lớp phủ loading khi đang chờ máy chủ xác thực -->
+            <Border Background="#E6FFFFFF" CornerRadius="12"
+                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Ellipse Width="34" Height="34" StrokeThickness="3.5" Stroke="{StaticResource PrimaryBrush}"
+                             StrokeDashArray="5 4" StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5">
+                        <Ellipse.RenderTransform>
+                            <RotateTransform x:Name="SpinnerRotate"/>
+                        </Ellipse.RenderTransform>
+                        <Ellipse.Triggers>
+                            <EventTrigger RoutedEvent="Loaded">
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="SpinnerRotate" Storyboard.TargetProperty="Angle"
+                                                         From="0" To="360" Duration="0:0:1.1" RepeatBehavior="Forever"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                        </Ellipse.Triggers>
+                    </Ellipse>
+                    <TextBlock Text="Đang đăng nhập..." FontSize="13" FontWeight="Medium" Margin="0,14,0,0"
+                               Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+          </Grid>
         </Border>
+        </Grid>
     </Grid>
 </Window>

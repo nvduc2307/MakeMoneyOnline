@@ -3,3 +3,9 @@ obj/
 .vs/
 .git/
 *.user
+installer/publish/
+installer/output/
+
+dist/
+
+auth-server/keys/

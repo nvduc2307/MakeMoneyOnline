@@ -53,9 +53,7 @@
 
                     <!-- Logo -->
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="18,18,18,10">
-                        <Border Background="{StaticResource MvPrimaryBrush}" CornerRadius="6" Width="26" Height="26" Margin="0,0,8,0">
-                            <Path Data="M 5,5 L 20,10 L 10,25 Z" Fill="White" Stretch="Uniform" Width="10" Height="12"/>
-                        </Border>
+                        <Image Source="pack://application:,,,/app.ico" Width="26" Height="26" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
                         <TextBlock Text="Manage Login" FontWeight="Bold" FontSize="15" Foreground="{StaticResource MvDarkTextBrush}" VerticalAlignment="Center"/>
                     </StackPanel>
 
@@ -100,7 +98,8 @@
                                     <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="{StaticResource MvPrimaryBrush}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
-                                <TextBlock Grid.Column="1" Text="nvduc2307" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"
+                                <TextBlock Grid.Column="1" Text="{Binding CurrentUserName}" ToolTip="{Binding CurrentUserName}"
+                                           FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"
                                            Foreground="{StaticResource MvDarkTextBrush}" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Grid.Column="2" Text="&#xE7B3;" Style="{StaticResource MvIconStyle}" FontSize="12" Margin="4,0"/>
                                 <TextBlock Grid.Column="3" Text="&#xE76C;" Style="{StaticResource MvIconStyle}" FontSize="10"/>
@@ -122,6 +121,9 @@
                             </Button>
                             <Button Style="{StaticResource MvIconButtonStyle}" ToolTip="Thu gọn">
                                 <TextBlock Text="&#xE700;" Style="{StaticResource MvIconStyle}"/>
+                            </Button>
+                            <Button Style="{StaticResource MvIconButtonStyle}" Command="{Binding LogoutCommand}" ToolTip="Đăng xuất">
+                                <TextBlock Text="&#xE7E8;" Style="{StaticResource MvIconStyle}"/>
                             </Button>
                         </UniformGrid>
                     </StackPanel>

@@ -287,6 +287,9 @@ namespace ManageLogin.tools.manage.action
             else
             {
                 args.Add($"--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE {connectHost}");
+                // Chrome coi --host-resolver-rules là cờ "không được hỗ trợ" nên hiện thanh cảnh báo đỏ ở đầu trang.
+                // --test-type ẩn thanh cảnh báo đó (cờ vẫn có hiệu lực); chỉ thêm khi cần cờ trên để không ảnh hưởng profile khác.
+                args.Add("--test-type");
             }
         }
 

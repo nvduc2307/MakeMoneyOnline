@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -59,84 +59,13 @@ namespace ManageLogin.tools.manage.viewModel
         private string _selectedDnsProvider = DnsViaProxyLabel;
         private string _customDnsHost = string.Empty;
 
-        private const string MerchTrendsKey = "merch-trends";
-        private ManageLogin.tools.reSearch.view.ReSearchView? _merchTrendsWindow;
-
-        /// <summary>Mở cửa sổ ReSearch (Merch Trends); đang mở rồi thì đưa lên phía trước thay vì mở thêm cửa sổ.</summary>
-        private void OpenMerchTrends()
-        {
-            if (_merchTrendsWindow != null)
-            {
-                if (_merchTrendsWindow.WindowState == WindowState.Minimized) _merchTrendsWindow.WindowState = WindowState.Maximized;
-                _merchTrendsWindow.Activate();
-                return;
-            }
-
-            _merchTrendsWindow = new ManageLogin.tools.reSearch.view.ReSearchView();
-            _merchTrendsWindow.Closed += (_, _) => _merchTrendsWindow = null;
-            _merchTrendsWindow.Show();
-        }
-
-        private const string FindProductKey = "find-product";
-        private ManageLogin.tools.findProduct.view.FindProductView? _findProductWindow;
-
-        /// <summary>Mở cửa sổ Find Product (Amazon | Etsy | AI); đang mở rồi thì đưa lên phía trước.</summary>
-        private void OpenFindProduct()
-        {
-            if (_findProductWindow != null)
-            {
-                if (_findProductWindow.WindowState == WindowState.Minimized) _findProductWindow.WindowState = WindowState.Maximized;
-                _findProductWindow.Activate();
-                return;
-            }
-
-            _findProductWindow = new ManageLogin.tools.findProduct.view.FindProductView();
-            _findProductWindow.Closed += (_, _) => _findProductWindow = null;
-            _findProductWindow.Show();
-        }
-
-        private const string GoogleTrendsKey = "google-trends";
-        private ManageLogin.tools.gTrends.view.GoogleTrendsView? _googleTrendsWindow;
-
-        /// <summary>Mở cửa sổ Google Trends (2 cột); đang mở rồi thì đưa lên phía trước.</summary>
-        private void OpenGoogleTrends()
-        {
-            if (_googleTrendsWindow != null)
-            {
-                if (_googleTrendsWindow.WindowState == WindowState.Minimized) _googleTrendsWindow.WindowState = WindowState.Maximized;
-                _googleTrendsWindow.Activate();
-                return;
-            }
-
-            _googleTrendsWindow = new ManageLogin.tools.gTrends.view.GoogleTrendsView();
-            _googleTrendsWindow.Closed += (_, _) => _googleTrendsWindow = null;
-            _googleTrendsWindow.Show();
-        }
-
         public ManageViewModel()
         {
             NavItems = new ObservableCollection<NavItem>
             {
                 new() { Icon = "", Label = "Quản lý Profile", IsSelected = true, ContentKey = "profile" },
                 new() { Icon = "", Label = "Quản lý nhóm", ContentKey = "groups" },
-                new() { Icon = "", Label = "Quản lý Proxies" },
-                new() { Icon = "", Label = "Xoay Proxy", ContentKey = "rotating-proxy" },
-                new() { Icon = "", Label = "Tạo Proxy IPv6", ContentKey = "ipv6-proxy" },
-                new() { Icon = "", Label = "DCOM Proxy 5G", ContentKey = "dcom-5g" },
-                new() { Icon = "", Label = "Quản lý Extensions", ContentKey = "extensions" },
-                new() { Icon = "", Label = "Quản lý thành viên", ContentKey = "members" },
                 new() { Icon = "", Label = "2FA", ContentKey = "2fa" },
-                new() { Icon = "", Label = "Đọc mail OAuth2", ContentKey = "mail-oauth2" },
-                new() { Icon = "", Label = "Kịch bản tự động", HasSubmenu = true },
-                new() { Icon = "", Label = "Developer/API" },
-                new() { Icon = "", Label = "Hoá đơn" },
-                new() { Icon = "", Label = "Giới thiệu/Referral" },
-                new() { Icon = "", Label = "Đồng bộ dữ liệu" },
-                new() { Icon = "", Label = "Nhật ký hoạt động", ContentKey = "activity-log" },
-                new() { Icon = "", Label = "Merch Trends", ContentKey = MerchTrendsKey },
-                new() { Icon = "", Label = "Google Trends", ContentKey = GoogleTrendsKey },
-                new() { Icon = "", Label = "Find Product", ContentKey = FindProductKey },
-                new() { Icon = "", Label = "Trung tâm hỗ trợ", ShowStatusDot = true },
             };
 
             Profiles = new ObservableCollection<ProfileItem>();
@@ -284,25 +213,6 @@ namespace ManageLogin.tools.manage.viewModel
             {
                 if (param is not NavItem selected) return;
 
-                // Merch Trends mở cửa sổ ReSearch riêng, không mở tab.
-                if (selected.ContentKey == MerchTrendsKey)
-                {
-                    OpenMerchTrends();
-                    return;
-                }
-
-                if (selected.ContentKey == FindProductKey)
-                {
-                    OpenFindProduct();
-                    return;
-                }
-
-                if (selected.ContentKey == GoogleTrendsKey)
-                {
-                    OpenGoogleTrends();
-                    return;
-                }
-
                 var tab = OpenTabs.FirstOrDefault(t => ReferenceEquals(t.NavItem, selected));
                 if (tab == null)
                 {
@@ -392,6 +302,7 @@ namespace ManageLogin.tools.manage.viewModel
             ArrangeWindowsCommand = new RelayCommand(() => { }, () => SelectedCount > 0);
             RefreshCommand = new RelayCommand(() => { });
             OpenSettingsCommand = new RelayCommand(() => { });
+            LogoutCommand = new RelayCommand(Logout);
             PrevPageCommand = new RelayCommand(() => CurrentPage--, () => CurrentPage > 1);
             NextPageCommand = new RelayCommand(() => CurrentPage++, () => CurrentPage < TotalPages);
 
@@ -859,6 +770,29 @@ namespace ManageLogin.tools.manage.viewModel
         public RelayCommand ArrangeWindowsCommand { get; }
         public RelayCommand RefreshCommand { get; }
         public RelayCommand OpenSettingsCommand { get; }
+        public RelayCommand LogoutCommand { get; }
+
+        /// <summary>Tên đăng nhập của tài khoản đang dùng (hiện ở góc dưới thanh bên); lấy từ phiên đã xác thực với máy chủ.</summary>
+        public string CurrentUserName => ManageLogin.tools.login.action.AuthService.CurrentSession?.Username ?? string.Empty;
+
+        /// <summary>Xóa phiên đã lưu rồi khởi động lại app để hiện màn hình đăng nhập.</summary>
+        private static void Logout()
+        {
+            if (!ManageLogin.tools.common.view.ConfirmDialog.Ask(
+                    Application.Current.MainWindow,
+                    title: "Đăng xuất",
+                    message: "Bạn có chắc muốn đăng xuất?",
+                    detail: "Phiên đăng nhập đã lưu trên máy này sẽ bị xóa, bạn cần đăng nhập lại để tiếp tục.",
+                    confirmText: "Đăng xuất",
+                    cancelText: "Hủy"))
+                return;
+
+            ManageLogin.tools.login.action.AuthService.Logout();
+            var exe = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(exe))
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true });
+            Application.Current.Shutdown();
+        }
         public RelayCommand PrevPageCommand { get; }
         public RelayCommand NextPageCommand { get; }
         public RelayCommand<object> OpenProfileCommand { get; }

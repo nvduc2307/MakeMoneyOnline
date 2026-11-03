@@ -130,6 +130,10 @@
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter TargetName="bg" Property="Background" Value="{StaticResource MvPrimaryHoverBrush}"/>
                                 </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="bg" Property="Background" Value="#B8C4DC"/>
+                                    <Setter Property="Cursor" Value="Arrow"/>
+                                </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Setter.Value>
@@ -794,7 +798,7 @@
                                 Click="CancelButton_Click" Padding="18,7">
                             <TextBlock Text="Hủy" FontSize="12.5"/>
                         </Button>
-                        <Button Style="{StaticResource DlgPrimaryBtn}" Click="CreateButton_Click">
+                        <Button Style="{StaticResource DlgPrimaryBtn}" Click="CreateButton_Click" IsEnabled="{Binding IsFormValid}">
                             <TextBlock Text="{Binding PrimaryButtonText}" FontSize="12.5"/>
                         </Button>
                     </StackPanel>

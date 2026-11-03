@@ -11,14 +11,17 @@ namespace ManageLogin.tools.login.action
     {
         public static readonly DependencyProperty BoundPassword = DependencyProperty.RegisterAttached(
             "BoundPassword", typeof(string), typeof(PasswordBoxAssistant),
-            new PropertyMetadata(string.Empty, OnBoundPasswordChanged));
+            // BindsTwoWayByDefault: nếu không, binding mặc định một chiều và chữ gõ vào ô không bao giờ lên ViewModel.
+            // Mặc định null (không phải ""): binding khởi tạo bằng "" phải được coi là một thay đổi
+            // thì OnBoundPasswordChanged mới chạy và gắn PasswordChanged.
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnBoundPasswordChanged));
 
         private static readonly DependencyProperty IsUpdating = DependencyProperty.RegisterAttached(
             "IsUpdating", typeof(bool), typeof(PasswordBoxAssistant), new PropertyMetadata(false));
 
-        public static void SetBoundPassword(DependencyObject dp, string value) => dp.SetValue(BoundPassword, value);
+        public static void SetBoundPassword(DependencyObject dp, string? value) => dp.SetValue(BoundPassword, value);
 
-        public static string GetBoundPassword(DependencyObject dp) => (string)dp.GetValue(BoundPassword);
+        public static string? GetBoundPassword(DependencyObject dp) => (string?)dp.GetValue(BoundPassword);
 
         private static void OnBoundPasswordChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {

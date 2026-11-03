@@ -8,6 +8,7 @@
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
+    <Version>1.1.0</Version>
     <!-- Bản macOS (Avalonia) nằm ở thư mục mac/, build riêng bằng mac/ManageLoginMac.csproj -->
     <DefaultItemExcludes>$(DefaultItemExcludes);mac/**</DefaultItemExcludes>
   </PropertyGroup>

@@ -3,3 +3,9 @@ obj/
 .vs/
 .git/
 *.user
+
+# Bộ cài (file publish/output và script Inno Setup) và máy chủ xác thực (Apps Script, khóa RSA): không đẩy lên git
+installer/
+auth-server/
+
+dist/

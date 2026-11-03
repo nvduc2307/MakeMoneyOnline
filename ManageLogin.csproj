@@ -7,7 +7,20 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Version>1.1.0</Version>
+    <!-- Bản macOS (Avalonia) nằm ở thư mục mac/, build riêng bằng mac/ManageLoginMac.csproj -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);mac/**</DefaultItemExcludes>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="app.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- URL /exec của Apps Script (auth-server/README.md); sửa file này hoặc dùng biến môi trường MANAGELOGIN_AUTH_API_URL -->
+    <None Update="auth.config.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
   <ItemGroup>
     <Folder Include="tools\login\action\" />

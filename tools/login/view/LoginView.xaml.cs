@@ -12,7 +12,15 @@ namespace ManageLogin.tools.login.view
         public LoginView()
         {
             InitializeComponent();
-            DataContext = new LoginViewModel();
+            var viewModel = new LoginViewModel();
+            viewModel.LoginSucceeded += (_, _) => DialogResult = true;
+            DataContext = viewModel;
+        }
+
+        /// <summary>Hiện sẵn thông báo (lý do phiên đã lưu không còn dùng được) ngay khi mở màn hình đăng nhập.</summary>
+        public void ShowNotice(string message)
+        {
+            if (DataContext is LoginViewModel vm) vm.ShowNotice(message);
         }
     }
 }

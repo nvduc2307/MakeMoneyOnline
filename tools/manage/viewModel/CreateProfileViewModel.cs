@@ -91,6 +91,7 @@ namespace ManageLogin.tools.manage.viewModel
             DialogTabs = new ObservableCollection<string> { "Thêm", "Tạo nhanh", "Từ bảng tính", "Từ hồ sơ đã xuất" };
 
             StartUrls = new ObservableCollection<string>();
+            StartUrls.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsFormValid));
 
             AddUrlCommand = new RelayCommand(() =>
             {
@@ -568,32 +569,56 @@ namespace ManageLogin.tools.manage.viewModel
         public RelayCommand<object> SelectDialogTabCommand { get; }
 
         /// <summary>
+        /// Form có hợp lệ để tạo/cập nhật hồ sơ không. Chỉ tính toán, không đụng tới các cờ *Invalid
+        /// hay ValidationMessage; nút "Tạo hồ sơ" bind vào đây để tự bật/tắt theo dữ liệu đang nhập.
+        /// </summary>
+        public bool IsFormValid => Evaluate().Errors.Count == 0;
+
+        protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            base.OnPropertyChanged(e);
+            if (e.PropertyName != nameof(IsFormValid))
+                OnPropertyChanged(nameof(IsFormValid));
+        }
+
+        /// <summary>
         /// Kiểm tra toàn bộ dữ liệu form khi người dùng bấm "Tạo hồ sơ".
         /// Cập nhật các cờ *Invalid (để tô viền đỏ) và ValidationMessage (để hiển thị danh sách lỗi).
         /// Trả về true nếu dữ liệu hợp lệ và có thể tạo hồ sơ.
         /// </summary>
         public bool Validate()
         {
+            var r = Evaluate();
+            IsProfileNameInvalid = r.NameInvalid;
+            IsGroupInvalid = r.GroupInvalid;
+            IsProxyAddressInvalid = r.ProxyInvalid;
+            IsStartUrlInvalid = r.UrlInvalid;
+            ValidationMessage = string.Join("\n", r.Errors);
+            return r.Errors.Count == 0;
+        }
+
+        private (List<string> Errors, bool NameInvalid, bool GroupInvalid, bool ProxyInvalid, bool UrlInvalid) Evaluate()
+        {
             var errors = new List<string>();
 
             var trimmedName = ProfileName?.Trim() ?? string.Empty;
-            IsProfileNameInvalid = string.IsNullOrWhiteSpace(trimmedName);
-            if (IsProfileNameInvalid)
+            bool nameInvalid = string.IsNullOrWhiteSpace(trimmedName);
+            if (nameInvalid)
             {
                 errors.Add("Vui lòng nhập tên hồ sơ.");
             }
             else if (trimmedName.Length > 100)
             {
-                IsProfileNameInvalid = true;
+                nameInvalid = true;
                 errors.Add("Tên hồ sơ không được vượt quá 100 ký tự.");
             }
 
-            IsGroupInvalid = string.IsNullOrWhiteSpace(SelectedGroup);
-            if (IsGroupInvalid)
+            bool groupInvalid = string.IsNullOrWhiteSpace(SelectedGroup);
+            if (groupInvalid)
                 errors.Add("Vui lòng chọn nhóm.");
 
             bool usesProxy = !string.Equals(ProxySource, NoProxySource, StringComparison.Ordinal);
-            IsProxyAddressInvalid = false;
+            bool proxyInvalid = false;
             if (usesProxy)
             {
                 var host = ProxyHost?.Trim() ?? string.Empty;
@@ -603,12 +628,12 @@ namespace ManageLogin.tools.manage.viewModel
 
                 if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(portText))
                 {
-                    IsProxyAddressInvalid = true;
+                    proxyInvalid = true;
                     errors.Add("Vui lòng nhập đầy đủ Host và Port của proxy.");
                 }
                 else if (!int.TryParse(portText, out var portNum) || portNum < 1 || portNum > 65535)
                 {
-                    IsProxyAddressInvalid = true;
+                    proxyInvalid = true;
                     errors.Add("Port của proxy không hợp lệ (phải là số từ 1 đến 65535).");
                 }
 
@@ -616,21 +641,18 @@ namespace ManageLogin.tools.manage.viewModel
                 // nhập nửa vời (vd. chỉ có Username) sẽ khiến proxy từ chối xác thực một cách khó hiểu.
                 if (!string.IsNullOrEmpty(username) != !string.IsNullOrEmpty(password))
                 {
-                    IsProxyAddressInvalid = true;
+                    proxyInvalid = true;
                     errors.Add("Vui lòng nhập đầy đủ cả Username và Password của proxy, hoặc để trống cả hai.");
                 }
             }
 
             // URL mở khi bật profile: không bắt buộc. Chỉ kiểm tra các URL đã thực sự được thêm vào danh
-            // sách (qua nút "+ Thêm URL") - văn bản còn dang dở trong ô nhập mà chưa bấm "Thêm" thì không
-            // được tự thêm hay tính vào validate ở đây nữa (AddUrlCommand đã tự kiểm tra định dạng ngay
-            // lúc thêm rồi, nên ở đây chỉ là bước kiểm tra lại cho chắc).
-            IsStartUrlInvalid = StartUrls.Any(u => !IsValidUrl(u));
-            if (IsStartUrlInvalid)
+            // sách (qua nút "+ Thêm URL"); AddUrlCommand đã tự kiểm tra định dạng lúc thêm.
+            bool urlInvalid = StartUrls.Any(u => !IsValidUrl(u));
+            if (urlInvalid)
                 errors.Add("Có URL không hợp lệ trong danh sách URL mở khi bật profile.");
 
-            ValidationMessage = string.Join("\n", errors);
-            return errors.Count == 0;
+            return (errors, nameInvalid, groupInvalid, proxyInvalid, urlInvalid);
         }
 
         private static bool IsValidUrl(string url)

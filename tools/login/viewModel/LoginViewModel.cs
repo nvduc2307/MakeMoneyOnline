@@ -1,7 +1,7 @@
-using System.Threading.Tasks;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ManageLogin.tools.login.action;
 using ManageLogin.tools.login.model;
 
 namespace ManageLogin.tools.login.viewModel
@@ -21,20 +21,32 @@ namespace ManageLogin.tools.login.viewModel
         {
             LoginCommand = new RelayCommand<object>(ExecuteLogin, CanExecuteLogin);
             TogglePasswordVisibilityCommand = new RelayCommand(() => IsPasswordVisible = !IsPasswordVisible);
-            GoToSignupCommand = new RelayCommand(() => MessageBox.Show("TODO: mở màn hình đăng ký.", "Signup"));
+            GoToSignupCommand = new RelayCommand(OpenRegister);
             ForgotPasswordCommand = new RelayCommand(() => MessageBox.Show("TODO: mở màn hình quên mật khẩu.", "Forget password"));
         }
 
+        // RelayCommand của CommunityToolkit không tự kiểm tra lại CanExecute khi dữ liệu đổi (khác RelayCommand cũ của WPF),
+        // nên phải gọi NotifyCanExecuteChanged mỗi khi một điều kiện của CanExecuteLogin thay đổi; nếu không nút "Đăng nhập" bị khóa mãi.
         public string Username
         {
             get => _username;
-            set { if (SetProperty(ref _username, value)) ErrorMessage = null; }
+            set
+            {
+                if (!SetProperty(ref _username, value)) return;
+                ErrorMessage = null;
+                LoginCommand.NotifyCanExecuteChanged();
+            }
         }
 
         public string Password
         {
             get => _password;
-            set { if (SetProperty(ref _password, value)) ErrorMessage = null; }
+            set
+            {
+                if (!SetProperty(ref _password, value)) return;
+                ErrorMessage = null;
+                LoginCommand.NotifyCanExecuteChanged();
+            }
         }
 
         public bool RememberMe
@@ -71,13 +83,57 @@ namespace ManageLogin.tools.login.viewModel
         public bool IsBusy
         {
             get => _isBusy;
-            set => SetProperty(ref _isBusy, value);
+            set
+            {
+                if (SetProperty(ref _isBusy, value)) LoginCommand.NotifyCanExecuteChanged();
+            }
         }
 
         public RelayCommand<object> LoginCommand { get; }
         public RelayCommand TogglePasswordVisibilityCommand { get; }
         public RelayCommand GoToSignupCommand { get; }
         public RelayCommand ForgotPasswordCommand { get; }
+
+        /// <summary>Hiện sẵn một thông báo khi mở màn hình (ví dụ lý do phiên đã lưu bị từ chối lúc khởi động).</summary>
+        public void ShowNotice(string message) => ErrorMessage = message;
+
+        private RegisterViewModel? _register;
+
+        /// <summary>ViewModel của thẻ đăng ký; khác null khi đang ở chế độ đăng ký (LoginView hiện RegisterControl thay cho thẻ đăng nhập).</summary>
+        public RegisterViewModel? Register
+        {
+            get => _register;
+            private set
+            {
+                if (!SetProperty(ref _register, value)) return;
+                OnPropertyChanged(nameof(IsRegisterMode));
+            }
+        }
+
+        public bool IsRegisterMode => Register != null;
+
+        /// <summary>Chuyển sang thẻ đăng ký ngay trong cửa sổ đăng nhập (cùng vị trí giữa màn hình).</summary>
+        private void OpenRegister()
+        {
+            ErrorMessage = null;
+            var register = new RegisterViewModel();
+            register.BackRequested += OnRegisterBackRequested;
+            Register = register;
+        }
+
+        private void OnRegisterBackRequested(object? sender, EventArgs e)
+        {
+            if (sender is not RegisterViewModel register) return;
+            register.BackRequested -= OnRegisterBackRequested;
+
+            // Đăng ký xong thì điền sẵn tên đăng nhập vừa tạo cho tiện.
+            if (register.IsSucceeded)
+            {
+                Username = register.Username.Trim();
+                Password = string.Empty;
+            }
+            Register = null;
+        }
 
         private bool CanExecuteLogin(object? _)
             => !IsBusy && !string.IsNullOrWhiteSpace(Username) && !string.IsNullOrWhiteSpace(Password);
@@ -96,19 +152,22 @@ namespace ManageLogin.tools.login.viewModel
                     AccountType = AccountType
                 };
 
-                // TODO: thay đoạn giả lập dưới đây bằng lời gọi service xác thực thật (API/local DB).
-                await Task.Delay(600);
-                bool success = true;
+                AuthResult result = await AuthService.LoginAsync(
+                    model.Username, model.Password, model.RememberMe, model.AccountType);
 
-                if (!success)
-                {
-                    ErrorMessage = "Tên đăng nhập hoặc mật khẩu không đúng.";
-                }
+                if (result.IsSuccess)
+                    LoginSucceeded?.Invoke(this, EventArgs.Empty);
+                else
+                    ErrorMessage = result.Message;
             }
             finally
             {
                 IsBusy = false;
+                LoginCommand.NotifyCanExecuteChanged();
             }
         }
+
+        /// <summary>Phát khi đăng nhập thành công để cửa sổ đóng lại và mở màn hình chính.</summary>
+        public event EventHandler? LoginSucceeded;
     }
 }

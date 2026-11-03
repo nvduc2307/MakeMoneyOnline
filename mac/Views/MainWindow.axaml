@@ -1,0 +1,246 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:ManageLoginMac.Views"
+        x:Class="ManageLoginMac.Views.MainWindow"
+        Title="Manage Login"
+        Width="1280" Height="780" MinWidth="960" MinHeight="560"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Styles>
+        <Style Selector="TextBlock.codeText">
+            <Setter Property="FontFamily" Value="Menlo,Consolas,monospace" />
+        </Style>
+        <Style Selector="Border.toast">
+            <Setter Property="Background" Value="#166534" />
+        </Style>
+        <Style Selector="Border.toast.error">
+            <Setter Property="Background" Value="#B91C1C" />
+        </Style>
+        <Style Selector="TextBlock.result">
+            <Setter Property="Foreground" Value="#DC2626" />
+        </Style>
+        <Style Selector="TextBlock.result.ok">
+            <Setter Property="Foreground" Value="#16A34A" />
+        </Style>
+    </Window.Styles>
+
+    <Grid ColumnDefinitions="220,*">
+
+        <!-- ============ SIDEBAR ============ -->
+        <Border Grid.Column="0" Background="#F8F9FC" BorderBrush="#E5E7EB" BorderThickness="0,0,1,0">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <TextBlock Grid.Row="0" Text="Manage Login" FontSize="16" FontWeight="Bold" Margin="20,24,20,18" />
+
+                <StackPanel Grid.Row="1">
+                    <Button Classes="nav" Classes.active="{Binding IsProfilesTab}"
+                            Command="{Binding SelectTabCommand}" CommandParameter="0" Content="👤  Quản lý Profile" />
+                    <Button Classes="nav" Classes.active="{Binding IsGroupsTab}"
+                            Command="{Binding SelectTabCommand}" CommandParameter="1" Content="🗂  Quản lý nhóm" />
+                    <Button Classes="nav" Classes.active="{Binding IsTwoFactorTab}"
+                            Command="{Binding SelectTabCommand}" CommandParameter="2" Content="🔐  2FA" />
+                </StackPanel>
+
+                <TextBlock Grid.Row="2" Classes="muted" Text="Phiên bản macOS" Margin="20,12,20,16" />
+            </Grid>
+        </Border>
+
+        <!-- ============ NỘI DUNG ============ -->
+        <Grid Grid.Column="1">
+
+            <!-- Quản lý Profile -->
+            <Grid IsVisible="{Binding IsProfilesTab}" DataContext="{Binding Profiles}" RowDefinitions="Auto,*,Auto">
+                <WrapPanel Grid.Row="0" Margin="16,14,16,10">
+                    <Button Classes="primary" Content="＋ Tạo Profile" Command="{Binding CreateCommand}" Margin="0,0,8,6" />
+                    <Button Classes="secondary" Content="🗑 Xóa" Command="{Binding DeleteCommand}" Margin="0,0,8,6" />
+                    <Button Classes="secondary" Content="▶ Mở" Command="{Binding OpenSelectedCommand}" Margin="0,0,8,6" />
+                    <Button Classes="secondary" Content="■ Đóng" Command="{Binding CloseSelectedCommand}" Margin="0,0,24,6" />
+
+                    <TextBox Text="{Binding SearchKeyword}" Watermark="Tìm kiếm..." Width="200" Margin="0,0,8,6" />
+                    <TextBlock Classes="muted" Text="Xếp theo" VerticalAlignment="Center" Margin="0,0,8,6" />
+                    <ComboBox ItemsSource="{Binding SortFields}" SelectedItem="{Binding SortField}" Width="100" Margin="0,0,8,6" />
+                    <Button Classes="secondary" Content="⇅" ToolTip.Tip="Đảo thứ tự" Command="{Binding ReverseSortCommand}" Margin="0,0,8,6" />
+                    <Button Classes="secondary" Content="⟳" ToolTip.Tip="Làm mới" Command="{Binding ReloadCommand}" Margin="0,0,0,6" />
+                </WrapPanel>
+
+                <DataGrid Grid.Row="1" Margin="16,0" ItemsSource="{Binding PageItems}"
+                          AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False"
+                          CanUserReorderColumns="False" GridLinesVisibility="Horizontal"
+                          HeadersVisibility="Column" BorderThickness="0" SelectionMode="Single">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Width="46">
+                            <DataGridTemplateColumn.Header>
+                                <CheckBox IsChecked="{Binding $parent[DataGrid].DataContext.IsAllSelected}" />
+                            </DataGridTemplateColumn.Header>
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsSelected}" HorizontalAlignment="Center" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="60" />
+                        <DataGridTextColumn Header="Tên" Binding="{Binding Name}" Width="*" MinWidth="140" />
+                        <DataGridTextColumn Header="Nhóm" Binding="{Binding GroupName}" Width="*" MinWidth="100" />
+                        <DataGridTextColumn Header="Proxy" Binding="{Binding Proxy}" Width="*" MinWidth="120" />
+                        <DataGridTemplateColumn Header="Mở" Width="90">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Button Classes="secondary" Content="▶ Mở" Padding="10,4" HorizontalAlignment="Center"
+                                                IsVisible="{Binding !IsOpen}"
+                                                Command="{Binding $parent[DataGrid].DataContext.ToggleOpenCommand}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Classes="secondary" Content="■ Đóng" Padding="10,4" HorizontalAlignment="Center"
+                                                IsVisible="{Binding IsOpen}"
+                                                Command="{Binding $parent[DataGrid].DataContext.ToggleOpenCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Phiên bản" Binding="{Binding Version}" Width="110" />
+                        <DataGridTemplateColumn Header="Trạng thái" Width="90">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Ellipse Width="10" Height="10" HorizontalAlignment="Center"
+                                             Fill="{Binding Status, Converter={x:Static views:Converters.StatusBrush}}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Lần cuối truy cập" Binding="{Binding LastAccessed}" Width="*" MinWidth="130" />
+                        <DataGridTemplateColumn Header="Sửa" Width="60">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Classes="link" Content="✎" HorizontalAlignment="Center"
+                                            Command="{Binding $parent[DataGrid].DataContext.ModifyCommand}"
+                                            CommandParameter="{Binding}" ToolTip.Tip="Sửa hồ sơ" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <Grid Grid.Row="2" Margin="16,10,16,14" ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Classes="muted" VerticalAlignment="Center">
+                        <Run Text="Số Profile đã chọn: " /><Run Text="{Binding SelectedCount}" FontWeight="Medium" /><Run Text=" / Tất cả: " /><Run Text="{Binding TotalCount}" FontWeight="Medium" />
+                    </TextBlock>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                        <Button Classes="secondary" Content="‹" Command="{Binding PrevPageCommand}" />
+                        <TextBlock Text="{Binding CurrentPage}" VerticalAlignment="Center" MinWidth="24" TextAlignment="Center" />
+                        <TextBlock Text="{Binding TotalPages, StringFormat='/ {0}'}" Classes="muted" VerticalAlignment="Center" />
+                        <Button Classes="secondary" Content="›" Command="{Binding NextPageCommand}" />
+                        <ComboBox ItemsSource="{Binding PageSizes}" SelectedItem="{Binding PageSize}" Width="120" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <!-- Quản lý nhóm -->
+            <Grid IsVisible="{Binding IsGroupsTab}" DataContext="{Binding Groups}" RowDefinitions="Auto,*,Auto">
+                <WrapPanel Grid.Row="0" Margin="16,14,16,10">
+                    <Button Classes="primary" Content="＋ Tạo nhóm mới" Command="{Binding CreateCommand}" Margin="0,0,8,6" />
+                    <Button Classes="secondary" Content="🗑 Xóa" Command="{Binding DeleteCommand}" Margin="0,0,24,6" />
+
+                    <TextBox Text="{Binding SearchKeyword}" Watermark="Tìm kiếm..." Width="200" Margin="0,0,8,6" />
+                    <TextBlock Classes="muted" Text="Xếp theo" VerticalAlignment="Center" Margin="0,0,8,6" />
+                    <ComboBox ItemsSource="{Binding SortFields}" SelectedItem="{Binding SortField}" Width="110" Margin="0,0,8,6" />
+                    <Button Classes="secondary" Content="⇅" ToolTip.Tip="Đảo thứ tự" Command="{Binding ReverseSortCommand}" Margin="0,0,8,6" />
+                    <Button Classes="secondary" Content="⟳" ToolTip.Tip="Làm mới" Command="{Binding ReloadCommand}" Margin="0,0,0,6" />
+                </WrapPanel>
+
+                <DataGrid Grid.Row="1" Margin="16,0" ItemsSource="{Binding PageItems}"
+                          AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False"
+                          CanUserReorderColumns="False" GridLinesVisibility="Horizontal"
+                          HeadersVisibility="Column" BorderThickness="0" SelectionMode="Single">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Width="46">
+                            <DataGridTemplateColumn.Header>
+                                <CheckBox IsChecked="{Binding $parent[DataGrid].DataContext.IsAllSelected}" />
+                            </DataGridTemplateColumn.Header>
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsSelected}" HorizontalAlignment="Center" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="70" />
+                        <DataGridTextColumn Header="Tên" Binding="{Binding Name}" Width="*" MinWidth="160" />
+                        <DataGridTextColumn Header="Số Profile" Binding="{Binding ProfileCount}" Width="100" />
+                        <DataGridTextColumn Header="Ngày tạo" Binding="{Binding CreatedAtDisplay}" Width="*" MinWidth="110" />
+                        <DataGridTemplateColumn Header="Sửa" Width="60">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Classes="link" Content="✎" HorizontalAlignment="Center"
+                                            Command="{Binding $parent[DataGrid].DataContext.ModifyCommand}"
+                                            CommandParameter="{Binding}" ToolTip.Tip="Sửa nhóm" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <Grid Grid.Row="2" Margin="16,10,16,14" ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Classes="muted" VerticalAlignment="Center">
+                        <Run Text="Tất cả: " /><Run Text="{Binding TotalCount}" FontWeight="Medium" />
+                    </TextBlock>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                        <Button Classes="secondary" Content="‹" Command="{Binding PrevPageCommand}" />
+                        <TextBlock Text="{Binding CurrentPage}" VerticalAlignment="Center" MinWidth="24" TextAlignment="Center" />
+                        <TextBlock Text="{Binding TotalPages, StringFormat='/ {0}'}" Classes="muted" VerticalAlignment="Center" />
+                        <Button Classes="secondary" Content="›" Command="{Binding NextPageCommand}" />
+                        <ComboBox ItemsSource="{Binding PageSizes}" SelectedItem="{Binding PageSize}" Width="120" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <!-- 2FA -->
+            <ScrollViewer IsVisible="{Binding IsTwoFactorTab}">
+                <StackPanel DataContext="{Binding TwoFactor}" Width="520" Margin="0,32,0,32" HorizontalAlignment="Center">
+                    <Border BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="10" Background="White">
+                        <StackPanel>
+                            <Border BorderBrush="#E5E7EB" BorderThickness="0,0,0,1" Padding="20,14">
+                                <TextBlock Classes="label" Margin="0" Text="MÃ HIỆN TẠI" />
+                            </Border>
+
+                            <Grid Margin="20,22" ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock Classes="codeText" Text="{Binding CodeFormatted}" FontSize="38" FontWeight="Bold"
+                                               HorizontalAlignment="Center" />
+                                    <ProgressBar Minimum="0" Maximum="1" Value="{Binding ProgressFraction}" Width="230" Height="4" Margin="0,12,0,0" />
+                                </StackPanel>
+                                <Border Grid.Column="1" Width="40" Height="40" CornerRadius="20" Background="#EEF0FF" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding SecondsRemaining}" FontSize="14" FontWeight="SemiBold" Foreground="#4F46E5"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                            </Grid>
+
+                            <Border BorderBrush="#E5E7EB" BorderThickness="0,1,0,0" Padding="20,14">
+                                <Button Classes="primary" Content="Sao chép" Width="180" HorizontalAlignment="Center"
+                                        IsEnabled="{Binding HasCode}" Click="CopyCode_Click" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Classes="label" Text="KHÓA BÍ MẬT" Margin="0,22,0,6" />
+                    <Border Background="#F3F4F6" CornerRadius="9" Padding="14,6">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBox Grid.Column="0" Classes="codeText" Text="{Binding SecretInput}" PasswordChar="•"
+                                     RevealPassword="{Binding IsSecretVisible}" Watermark="Dán khóa Base32 hoặc liên kết otpauth://"
+                                     Background="Transparent" BorderThickness="0" />
+                            <Button Grid.Column="1" Classes="link" Content="👁" Command="{Binding ToggleSecretVisibilityCommand}" />
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Classes="muted" Margin="0,10,0,0" TextWrapping="Wrap" Text="{Binding StatusText}" />
+                    <TextBlock Classes="muted" Margin="0,6,0,0" TextWrapping="Wrap"
+                               Text="Khóa được lưu trên máy này. Bạn dán được cả liên kết otpauth:// nằm sau ảnh QR." />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Thông báo (toast) -->
+            <Border Classes="toast" Classes.error="{Binding ToastIsError}" IsVisible="{Binding ToastVisible}"
+                    HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="20" Padding="16,12"
+                    CornerRadius="8" MaxWidth="460">
+                <TextBlock Text="{Binding ToastMessage}" Foreground="White" TextWrapping="Wrap" />
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows;
+using System.Windows.Data;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -30,6 +31,9 @@ namespace ManageLogin.tools.manage.viewModel
         private string _groupPageSize = "10 / trang";
         private int _groupCurrentPage = 1;
         private bool _isAllGroupsSelected;
+
+        // ── Lọc bảng Profile theo nhóm ──
+        private GroupItem _selectedGroupFilter;
 
         private readonly Random _random = new();
         private readonly DispatcherTimer _twoFactorTimer;
@@ -59,6 +63,63 @@ namespace ManageLogin.tools.manage.viewModel
         private string _selectedDnsProvider = DnsViaProxyLabel;
         private string _customDnsHost = string.Empty;
 
+        // ── Find Product: cửa sổ riêng (Etsy | Amazon | AI), mở từ mục menu "Find Product" ──
+        private const string FindProductKey = "find-product";
+        private ManageLogin.tools.findProduct.view.FindProductView? _findProductWindow;
+
+        /// <summary>Mở cửa sổ Find Product; đang mở rồi thì đưa lên phía trước thay vì mở thêm cửa sổ.</summary>
+        private void OpenFindProduct()
+        {
+            if (_findProductWindow != null)
+            {
+                if (_findProductWindow.WindowState == WindowState.Minimized) _findProductWindow.WindowState = WindowState.Maximized;
+                _findProductWindow.Activate();
+                return;
+            }
+
+            _findProductWindow = new ManageLogin.tools.findProduct.view.FindProductView();
+            _findProductWindow.Closed += (_, _) => _findProductWindow = null;
+            _findProductWindow.Show();
+        }
+
+        // ── TikTok Keyword: cửa sổ riêng, đọc hashtag thịnh hành ở Hoa Kỳ qua proxy đã cấu hình ──
+        // ── POD Keyword: cửa sổ riêng, nhờ AI gợi ý từ khóa liên quan cho áo thun POD ──
+        private const string PodKeywordKey = "pod-keyword";
+        private ManageLogin.tools.pod.view.PodKeywordView? _podKeywordWindow;
+
+        /// <summary>Mở cửa sổ POD Keyword; đang mở rồi thì đưa lên phía trước.</summary>
+        private void OpenPodKeyword()
+        {
+            if (_podKeywordWindow != null)
+            {
+                if (_podKeywordWindow.WindowState == WindowState.Minimized) _podKeywordWindow.WindowState = WindowState.Maximized;
+                _podKeywordWindow.Activate();
+                return;
+            }
+
+            _podKeywordWindow = new ManageLogin.tools.pod.view.PodKeywordView();
+            _podKeywordWindow.Closed += (_, _) => _podKeywordWindow = null;
+            _podKeywordWindow.Show();
+        }
+
+        private const string TikTokKeywordKey = "tiktok-keyword";
+        private ManageLogin.tools.tikTok.view.TikTokView? _tikTokWindow;
+
+        /// <summary>Mở cửa sổ TikTok Keyword; đang mở rồi thì đưa lên phía trước.</summary>
+        private void OpenTikTokKeyword()
+        {
+            if (_tikTokWindow != null)
+            {
+                if (_tikTokWindow.WindowState == WindowState.Minimized) _tikTokWindow.WindowState = WindowState.Maximized;
+                _tikTokWindow.Activate();
+                return;
+            }
+
+            _tikTokWindow = new ManageLogin.tools.tikTok.view.TikTokView();
+            _tikTokWindow.Closed += (_, _) => _tikTokWindow = null;
+            _tikTokWindow.Show();
+        }
+
         public ManageViewModel()
         {
             NavItems = new ObservableCollection<NavItem>
@@ -66,9 +127,15 @@ namespace ManageLogin.tools.manage.viewModel
                 new() { Icon = "", Label = "Quản lý Profile", IsSelected = true, ContentKey = "profile" },
                 new() { Icon = "", Label = "Quản lý nhóm", ContentKey = "groups" },
                 new() { Icon = "", Label = "2FA", ContentKey = "2fa" },
+                new() { Icon = "", Label = "Find Product", ContentKey = FindProductKey },
+                new() { Icon = "", Label = "TikTok Keyword (US)", ContentKey = TikTokKeywordKey },
+                new() { Icon = "", Label = "POD Keyword (AI)", ContentKey = PodKeywordKey },
             };
 
             Profiles = new ObservableCollection<ProfileItem>();
+            ProfilesView = CollectionViewSource.GetDefaultView(Profiles);
+            ProfilesView.Filter = MatchesProfileFilter;
+            _selectedGroupFilter = AllGroupsFilter;
             var stored = action.ProfileStorageService.Load();
             foreach (var item in stored.Profiles)
             {
@@ -106,6 +173,10 @@ namespace ManageLogin.tools.manage.viewModel
             foreach (var group in Groups)
                 group.PropertyChanged += Group_PropertyChanged;
             RecomputeGroupProfileCounts();
+
+            // ComboBox lọc nhóm luôn khớp với danh sách nhóm hiện có.
+            Groups.CollectionChanged += (_, _) => RebuildGroupFilterOptions();
+            RebuildGroupFilterOptions();
 
             Extensions = new ObservableCollection<ExtensionItem>
             {
@@ -213,6 +284,27 @@ namespace ManageLogin.tools.manage.viewModel
             {
                 if (param is not NavItem selected) return;
 
+                // Find Product mở cửa sổ riêng, không mở tab.
+                if (selected.ContentKey == FindProductKey)
+                {
+                    OpenFindProduct();
+                    return;
+                }
+
+                // TikTok Keyword cũng mở cửa sổ riêng (cần WebView2 toàn màn hình), không mở tab.
+                if (selected.ContentKey == TikTokKeywordKey)
+                {
+                    OpenTikTokKeyword();
+                    return;
+                }
+
+                // POD Keyword cũng mở cửa sổ riêng, không mở tab.
+                if (selected.ContentKey == PodKeywordKey)
+                {
+                    OpenPodKeyword();
+                    return;
+                }
+
                 var tab = OpenTabs.FirstOrDefault(t => ReferenceEquals(t.NavItem, selected));
                 if (tab == null)
                 {
@@ -241,7 +333,8 @@ namespace ManageLogin.tools.manage.viewModel
 
             CreateProfileCommand = new RelayCommand(() =>
             {
-                var dialog = new ManageLogin.tools.manage.view.CreateProfileDialog(GetGroupDisplayList());
+                var dialog = new ManageLogin.tools.manage.view.CreateProfileDialog(GetGroupDisplayList(),
+                    action.ProfileStorageService.Load().Profiles);
                 dialog.Owner = Application.Current.MainWindow;
                 if (dialog.ShowDialog() != true) return;
 
@@ -429,6 +522,7 @@ namespace ManageLogin.tools.manage.viewModel
             });
             RefreshGroupsCommand = new RelayCommand(() =>
             {
+                int filterId = _selectedGroupFilter.Id; // Groups.Clear() làm ComboBox lọc bỏ chọn; khôi phục sau khi nạp lại.
                 foreach (var group in Groups.ToList())
                     group.PropertyChanged -= Group_PropertyChanged;
                 Groups.Clear();
@@ -446,6 +540,8 @@ namespace ManageLogin.tools.manage.viewModel
                 }
                 RecomputeGroupProfileCounts();
                 RaiseGroupListChanged();
+                SelectedGroupFilter = Groups.FirstOrDefault(g => g.Id == filterId) ?? AllGroupsFilter;
+                DeleteGroupCommand.NotifyCanExecuteChanged();
             });
             GroupSettingsCommand = new RelayCommand(() => { });
             GroupPrevPageCommand = new RelayCommand(() => GroupCurrentPage--, () => GroupCurrentPage > 1);
@@ -478,6 +574,16 @@ namespace ManageLogin.tools.manage.viewModel
 
         public ObservableCollection<NavItem> NavItems { get; }
         public ObservableCollection<ProfileItem> Profiles { get; }
+
+        /// <summary>View của Profiles đã áp bộ lọc nhóm - nguồn dữ liệu hiển thị của DataGrid Profile.</summary>
+        public ICollectionView ProfilesView { get; }
+
+        /// <summary>Mục "Tất cả" trong ComboBox lọc nhóm. Id = 0 không trùng nhóm thật (nhóm bắt đầu từ DefaultGroupId = 1).</summary>
+        public GroupItem AllGroupsFilter { get; } = new() { Id = 0, Name = "Tất cả" };
+
+        /// <summary>Các lựa chọn của ComboBox lọc nhóm: "Tất cả" + mọi nhóm trong Groups (dựng lại mỗi khi danh sách nhóm đổi).</summary>
+        public ObservableCollection<GroupItem> GroupFilterOptions { get; } = new();
+
         public ObservableCollection<GroupItem> Groups { get; }
         public ObservableCollection<ManageTabItem> OpenTabs { get; } = new();
         public ObservableCollection<ExtensionItem> Extensions { get; }
@@ -502,6 +608,18 @@ namespace ManageLogin.tools.manage.viewModel
         {
             get => _sortField;
             set => SetProperty(ref _sortField, value);
+        }
+
+        /// <summary>Nhóm đang lọc bảng Profile; AllGroupsFilter nghĩa là "Tất cả" (mặc định).</summary>
+        public GroupItem SelectedGroupFilter
+        {
+            get => _selectedGroupFilter;
+            set
+            {
+                // ComboBox báo null khi nhóm đang chọn bị xóa khỏi danh sách -> quay về "Tất cả".
+                if (SetProperty(ref _selectedGroupFilter, value ?? AllGroupsFilter))
+                    ProfilesView.Refresh();
+            }
         }
 
         public string PageSize
@@ -530,7 +648,8 @@ namespace ManageLogin.tools.manage.viewModel
             set
             {
                 bool selectAll = value == true;
-                foreach (var profile in Profiles) profile.IsSelected = selectAll;
+                // Chỉ chọn các dòng đang hiển thị (sau khi lọc theo nhóm) để không chọn nhầm profile đang bị ẩn.
+                foreach (ProfileItem profile in ProfilesView) profile.IsSelected = selectAll;
             }
         }
 
@@ -784,7 +903,8 @@ namespace ManageLogin.tools.manage.viewModel
                     message: "Bạn có chắc muốn đăng xuất?",
                     detail: "Phiên đăng nhập đã lưu trên máy này sẽ bị xóa, bạn cần đăng nhập lại để tiếp tục.",
                     confirmText: "Đăng xuất",
-                    cancelText: "Hủy"))
+                    cancelText: "Hủy",
+                    iconGlyph: ""))
                 return;
 
             ManageLogin.tools.login.action.AuthService.Logout();
@@ -827,13 +947,17 @@ namespace ManageLogin.tools.manage.viewModel
             var selected = Profiles.Where(p => p.IsSelected).ToList();
             if (selected.Count == 0) return;
 
-            string message = selected.Count == 1
-                ? $"Bạn có chắc chắn muốn xóa hồ sơ \"{selected[0].Name}\"? Hành động này không thể hoàn tác."
-                : $"Bạn có chắc chắn muốn xóa {selected.Count} hồ sơ đã chọn? Hành động này không thể hoàn tác.";
-
-            var confirm = MessageBox.Show(message, "Xác nhận xóa hồ sơ",
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-            if (confirm != MessageBoxResult.Yes) return;
+            bool confirmed = ManageLogin.tools.common.view.ConfirmDialog.Ask(
+                Application.Current.MainWindow,
+                title: selected.Count == 1 ? "Xóa hồ sơ?" : $"Xóa {selected.Count} hồ sơ?",
+                message: selected.Count == 1
+                    ? $"Hồ sơ \"{selected[0].Name}\" sẽ bị xóa."
+                    : $"{selected.Count} hồ sơ đã chọn sẽ bị xóa.",
+                detail: "Hành động này không thể hoàn tác. Dữ liệu trình duyệt của hồ sơ cũng sẽ bị xóa.",
+                confirmText: "Xóa hồ sơ",
+                cancelText: "Hủy",
+                danger: true);
+            if (!confirmed) return;
 
             foreach (var profile in selected)
             {
@@ -915,6 +1039,12 @@ namespace ManageLogin.tools.manage.viewModel
 
         private void Profile_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
+            // Đổi nhóm (sửa hồ sơ / xóa nhóm) có thể đưa profile ra khỏi hoặc vào bộ lọc đang chọn.
+            if (e.PropertyName == nameof(ProfileItem.GroupName))
+            {
+                ProfilesView.Refresh();
+                return;
+            }
             if (e.PropertyName != nameof(ProfileItem.IsSelected)) return;
 
             OnPropertyChanged(nameof(SelectedCount));
@@ -938,6 +1068,27 @@ namespace ManageLogin.tools.manage.viewModel
         {
             foreach (var group in Groups)
                 group.ProfileCount = Profiles.Count(p => action.GroupStorageService.ExtractGroupId(p.GroupName) == group.Id);
+        }
+
+        /// <summary>Dựng lại danh sách ComboBox lọc nhóm ("Tất cả" + các nhóm hiện có). Giữ lựa chọn cũ nếu nhóm đó vẫn còn, không thì về "Tất cả".</summary>
+        private void RebuildGroupFilterOptions()
+        {
+            int selectedId = _selectedGroupFilter.Id;
+            GroupFilterOptions.Clear();
+            GroupFilterOptions.Add(AllGroupsFilter);
+            foreach (var group in Groups) GroupFilterOptions.Add(group);
+
+            SelectedGroupFilter = Groups.FirstOrDefault(g => g.Id == selectedId) ?? AllGroupsFilter;
+            // Làm ComboBox đọc lại lựa chọn sau khi danh sách đã có đủ mục (Clear có thể đã làm nó bỏ chọn).
+            OnPropertyChanged(nameof(SelectedGroupFilter));
+        }
+
+        /// <summary>Bộ lọc của bảng Profile: chỉ giữ các profile thuộc nhóm đang chọn (hoặc tất cả khi chọn "Tất cả").</summary>
+        private bool MatchesProfileFilter(object item)
+        {
+            if (item is not ProfileItem profile) return false;
+            if (ReferenceEquals(_selectedGroupFilter, AllGroupsFilter)) return true;
+            return action.GroupStorageService.ExtractGroupId(profile.GroupName) == _selectedGroupFilter.Id;
         }
 
         private bool MatchesGroupSearch(GroupItem group) =>
@@ -969,13 +1120,19 @@ namespace ManageLogin.tools.manage.viewModel
                 if (selected.Count == 0) return;
             }
 
-            string message = selected.Count == 1
-                ? $"Bạn có chắc chắn muốn xóa nhóm \"{selected[0].Name}\"? Các profile trong nhóm sẽ được chuyển về nhóm mặc định."
-                : $"Bạn có chắc chắn muốn xóa {selected.Count} nhóm đã chọn? Các profile trong các nhóm này sẽ được chuyển về nhóm mặc định.";
-
-            var confirm = MessageBox.Show(message, "Xác nhận xóa nhóm",
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-            if (confirm != MessageBoxResult.Yes) return;
+            bool confirmed = ManageLogin.tools.common.view.ConfirmDialog.Ask(
+                Application.Current.MainWindow,
+                title: selected.Count == 1 ? "Xóa nhóm?" : $"Xóa {selected.Count} nhóm?",
+                message: selected.Count == 1
+                    ? $"Nhóm \"{selected[0].Name}\" sẽ bị xóa."
+                    : $"{selected.Count} nhóm đã chọn sẽ bị xóa.",
+                detail: selected.Count == 1
+                    ? "Các profile trong nhóm sẽ được chuyển về nhóm mặc định."
+                    : "Các profile trong các nhóm này sẽ được chuyển về nhóm mặc định.",
+                confirmText: "Xóa nhóm",
+                cancelText: "Hủy",
+                danger: true);
+            if (!confirmed) return;
 
             action.GroupStorageService.RemoveGroups(selected.Select(g => g.Id));
 
@@ -993,6 +1150,7 @@ namespace ManageLogin.tools.manage.viewModel
 
             RecomputeGroupProfileCounts();
             OnPropertyChanged(nameof(GroupSelectedCount));
+            DeleteGroupCommand.NotifyCanExecuteChanged();
             _isAllGroupsSelected = Groups.Count > 0 && Groups.All(g => g.IsSelected);
             OnPropertyChanged(nameof(IsAllGroupsSelected));
             RaiseGroupListChanged();
@@ -1003,6 +1161,9 @@ namespace ManageLogin.tools.manage.viewModel
             if (e.PropertyName != nameof(GroupItem.IsSelected)) return;
 
             OnPropertyChanged(nameof(GroupSelectedCount));
+            // Nút "Xóa" của tab Nhóm chỉ bật khi có nhóm được chọn. Phải báo lại mỗi lần chọn/bỏ chọn,
+            // nếu không nút sẽ luôn xám dù đã tick nhóm.
+            DeleteGroupCommand.NotifyCanExecuteChanged();
             _isAllGroupsSelected = Groups.Count > 0 && Groups.All(g => g.IsSelected);
             OnPropertyChanged(nameof(IsAllGroupsSelected));
         }

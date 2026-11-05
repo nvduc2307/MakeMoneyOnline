@@ -232,6 +232,27 @@
             <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="22,14,22,10">
 
+                    <!-- ── Sao chép thông số từ hồ sơ đã có (chỉ khi tạo mới) ── -->
+                    <Grid Margin="0,0,0,12" Visibility="{Binding IsEditMode, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Sao chép từ:" Style="{StaticResource DlgLabel}"/>
+                        <ComboBox Grid.Column="1" Style="{StaticResource MvComboBoxStyle}"
+                                  ItemsSource="{Binding SourceProfiles}" SelectedItem="{Binding SelectedSourceProfile}"
+                                  ToolTip="Chọn hồ sơ đã có để sao chép nhóm, proxy, trình duyệt, độ phân giải, ngôn ngữ và URL mở. Tên hồ sơ không được sao chép.">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name}"/>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Grid.Column="2" Content="Sao chép" Margin="8,0,0,0" Padding="12,0"
+                                Style="{StaticResource MvSecondaryButtonStyle}" Command="{Binding CopyFromSourceCommand}"/>
+                    </Grid>
+
                     <!-- ── Tên Profile ── -->
                     <Grid Margin="0,0,0,12">
                         <Grid.ColumnDefinitions>

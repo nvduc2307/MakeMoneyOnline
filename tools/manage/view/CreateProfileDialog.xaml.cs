@@ -17,17 +17,18 @@ namespace ManageLogin.tools.manage.view
         /// </summary>
         private bool _suppressPasswordSync;
 
-        /// <summary>Mở hộp thoại ở chế độ tạo mới.</summary>
-        public CreateProfileDialog(IEnumerable<string>? groups = null) : this(editItem: null, groups)
+        /// <summary>Mở hộp thoại ở chế độ tạo mới. <paramref name="sourceProfiles"/> là các hồ sơ đã có, để chọn "Sao chép từ".</summary>
+        public CreateProfileDialog(IEnumerable<string>? groups = null, IEnumerable<ProfileStorageItem>? sourceProfiles = null)
+            : this(editItem: null, groups, sourceProfiles)
         {
         }
 
         /// <summary>Mở hộp thoại; truyền <paramref name="editItem"/> để nạp sẵn dữ liệu và chuyển sang chế độ sửa.
         /// <paramref name="groups"/> là danh sách nhóm hiện có (từ trang Quản lý nhóm) để đổ vào ComboBox chọn nhóm.</summary>
-        public CreateProfileDialog(ProfileStorageItem? editItem, IEnumerable<string>? groups = null)
+        public CreateProfileDialog(ProfileStorageItem? editItem, IEnumerable<string>? groups = null, IEnumerable<ProfileStorageItem>? sourceProfiles = null)
         {
             InitializeComponent();
-            var vm = new CreateProfileViewModel(groups);
+            var vm = new CreateProfileViewModel(groups, sourceProfiles);
             if (editItem != null)
                 vm.LoadFromProfile(editItem);
             vm.PropertyChanged += ViewModel_PropertyChanged;

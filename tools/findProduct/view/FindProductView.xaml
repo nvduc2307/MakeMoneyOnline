@@ -1,0 +1,779 @@
+<Window x:Class="ManageLogin.tools.findProduct.view.FindProductView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:rs="clr-namespace:ManageLogin.tools.reSearch.view"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        mc:Ignorable="d"
+        Title="Find Product"
+        WindowState="Maximized"
+        WindowStartupLocation="CenterScreen"
+        MinWidth="960" MinHeight="600"
+        Background="#F5F7FA"
+        FontFamily="Segoe UI" FontSize="13"
+        d:DesignHeight="720" d:DesignWidth="1280">
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="../../common/view/FlatStyles.xaml"/>
+                <ResourceDictionary Source="ProductStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+            <!-- Một dòng điều kiện lọc: Trường | Phép so sánh | Giá trị | Xóa -->
+            <DataTemplate x:Key="FilterRowTemplate">
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="168"/>
+                        <ColumnDefinition Width="96"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <ComboBox Style="{StaticResource FlatComboStyle}" Height="30" FontSize="12"
+                              ItemsSource="{Binding Fields}" SelectedItem="{Binding Field}"/>
+                    <ComboBox Grid.Column="1" Style="{StaticResource FlatComboStyle}" Height="30" FontSize="12" Margin="6,0,0,0"
+                              ItemsSource="{Binding Operators}" SelectedItem="{Binding Operator}"/>
+                    <ContentControl Grid.Column="2" Content="{Binding}" Margin="6,0,0,0" Height="30">
+                        <ContentControl.Style>
+                            <Style TargetType="ContentControl">
+                                <Setter Property="ContentTemplate">
+                                    <Setter.Value>
+                                        <DataTemplate>
+                                            <TextBox Height="30" FontSize="12" VerticalContentAlignment="Center" Padding="8,0"
+                                                     BorderBrush="#D1D5DB" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                                     ToolTip="Nhập giá trị (số, hoặc chữ cần tìm)"/>
+                                        </DataTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLevel}" Value="True">
+                                        <Setter Property="ContentTemplate">
+                                            <Setter.Value>
+                                                <DataTemplate>
+                                                    <ComboBox Style="{StaticResource FlatComboStyle}" Height="30" FontSize="12"
+                                                              ItemsSource="{Binding LevelValues}" SelectedItem="{Binding Value}"/>
+                                                </DataTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ContentControl.Style>
+                    </ContentControl>
+                    <Button Grid.Column="3" Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="12" Margin="6,0,0,0"
+                            Style="{StaticResource PageButtonStyle}" ToolTip="Xóa điều kiện này"
+                            Command="{Binding DataContext.RemoveFilterCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            CommandParameter="{Binding}"/>
+                </Grid>
+            </DataTemplate>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <!-- 3 cột chia đều: Etsy | Amazon | AI tra cứu (cùng bố cục với ReSearch) -->
+    <Grid Margin="10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== Cột 2: Amazon ===== -->
+        <Grid Grid.Column="2" Background="White">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Tiêu đề: từ khóa đang tìm trên Amazon -->
+            <Border Grid.Row="0" Height="56" Padding="20,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Merch Amazon" FontSize="15" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
+                        <TextBlock FontSize="11" Foreground="{StaticResource MutedBrush}">
+                            <Run Text="{Binding ProductsInfo, Mode=OneWay}"/>
+                        </TextBlock>
+                    </StackPanel>
+                    <!-- Nhập từ khóa rồi Enter (hoặc bấm nút tìm) để tìm trên Amazon -->
+                    <Grid Grid.Column="1" Margin="14,0,10,0" VerticalAlignment="Center">
+                        <TextBox Style="{StaticResource SearchBoxStyle}" Tag="Nhập từ khóa" Height="32"
+                                 Text="{Binding AmazonKeyword, UpdateSourceTrigger=PropertyChanged}">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Return" Command="{Binding SearchAmazonCommand}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+                        <!-- Bấm kính lúp (hoặc Enter) để tìm -->
+                        <Button Style="{StaticResource SearchIconButtonStyle}" Command="{Binding SearchAmazonCommand}" ToolTip="Tìm"/>
+                    </Grid>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="&#xE72C;" FontFamily="Segoe MDL2 Assets" Command="{Binding ReloadAmazonCommand}" ToolTip="Tải lại"
+                                Style="{StaticResource PageButtonStyle}" Margin="0,0,6,0"/>
+                        <Button Content="Mở Chrome" Click="AmazonOpenInChrome_Click" Style="{StaticResource PageButtonStyle}" Padding="12,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Tiến trình / lỗi -->
+            <StackPanel Grid.Row="1">
+                <ProgressBar IsIndeterminate="True" Height="2" BorderThickness="0" Foreground="{StaticResource PrimaryBrush}" Background="Transparent">
+                    <ProgressBar.Style>
+                        <Style TargetType="ProgressBar">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsLoadingProducts}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ProgressBar.Style>
+                </ProgressBar>
+                <!-- Đặt vị trí giao hàng Amazon (Mỹ) để Amazon hiện giá; trong lúc khung Amazon đang mở thì nút đổi thành "Xong" -->
+                <Grid Margin="20,8,20,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="Vị trí Amazon" Command="{Binding SetupAmazonLocationCommand}" Padding="12,0"
+                                ToolTip="Amazon ẩn giá khi địa chỉ giao hàng là nước không giao được. Bấm để chọn một zip Mỹ (làm một lần).">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource PageButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ShowAmazonBrowser}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="Xong" Command="{Binding FinishAmazonLocationCommand}" Style="{StaticResource PageButtonStyle}" Padding="16,0"
+                                Visibility="{Binding ShowAmazonBrowser, Converter={StaticResource BoolToVis}}"/>
+                        <!-- Thị trường (vị trí giao hàng) Amazon đang dùng -->
+                        <TextBlock Text="{Binding AmazonLocationText}" FontSize="11" Foreground="{StaticResource MutedBrush}"
+                                   VerticalAlignment="Center" Margin="10,0,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <!-- Sắp xếp các sản phẩm đang hiển thị -->
+                    <CheckBox Grid.Column="1" Content="{Binding AmazonIpText}" IsChecked="{Binding AmazonHideIp}" VerticalAlignment="Center" FontSize="12"
+                              Foreground="{StaticResource MutedBrush}" Margin="10,0,0,0" Cursor="Hand"
+                              ToolTip="AI kiểm tra title (kèm brand/shop) của các sản phẩm ở trang này và ẩn sản phẩm có yếu tố bản quyền / nhãn hiệu (mức NGHI NGỜ và VI PHẠM). AI không có internet nên chỉ là sàng lọc nhanh, không thay cho việc tra cứu nhãn hiệu thật (USPTO). Cần API key AI ở nút ⚙ trong khung phân tích"/>
+                    <Button Grid.Column="2" Content="{Binding AmazonFilterButtonText}" Command="{Binding ToggleAmazonFiltersCommand}"
+                            Style="{StaticResource PageButtonStyle}" Padding="12,0" Margin="10,0,0,0"
+                            ToolTip="Thêm điều kiện lọc (kết hợp nhiều điều kiện) cho các sản phẩm đang hiển thị ở trang này"/>
+                </Grid>
+<!-- Khung điều kiện lọc: các điều kiện kết hợp theo "và", chỉ ảnh hưởng các sản phẩm đang hiển thị ở trang này -->
+                <Border Margin="20,0,20,8" Padding="12,10,12,6" Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4"
+                        Visibility="{Binding ShowAmazonFilters, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <ItemsControl ItemsSource="{Binding AmazonFilters}" ItemTemplate="{StaticResource FilterRowTemplate}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,2,0,4">
+                            <Button Content="+ Thêm điều kiện" Command="{Binding AddAmazonFilterCommand}" Style="{StaticResource PageButtonStyle}" Padding="12,0"/>
+                            <Button Content="Xóa hết" Command="{Binding ClearAmazonFiltersCommand}" Style="{StaticResource PageButtonStyle}" Padding="12,0" Margin="6,0,0,0"/>
+                            <TextBlock Text="{Binding AmazonFilterInfo}" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="{Binding ProductsError}" Foreground="#EF4444" FontSize="12" TextWrapping="Wrap" Margin="20,8">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Visible"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ProductsError}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+
+            <!-- Danh sách listing: ảnh bên trái, title bên phải -->
+            <ListBox Grid.Row="2" ItemsSource="{Binding Products}" BorderThickness="0" Background="White" Padding="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
+                     Focusable="False">
+                <ListBox.Resources>
+                    <Style TargetType="ScrollViewer">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ScrollViewer">
+                                    <Grid>
+                                        <ScrollContentPresenter CanContentScroll="{TemplateBinding CanContentScroll}"/>
+                                        <ScrollBar x:Name="PART_VerticalScrollBar" Orientation="Vertical" HorizontalAlignment="Right"
+                                                   Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                                   Maximum="{TemplateBinding ScrollableHeight}"
+                                                   ViewportSize="{TemplateBinding ViewportHeight}"
+                                                   Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+                                    </Grid>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.Resources>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        <Setter Property="Focusable" Value="False"/>
+                        <EventSetter Event="MouseLeftButtonUp" Handler="ProductRow_Click"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Bd" Background="White" BorderBrush="{StaticResource BorderBrush}"
+                                            BorderThickness="0,0,0,1" Padding="20,12">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#F8FAFC"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Height="152">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Text="{Binding Index}" Foreground="{StaticResource MutedBrush}" FontSize="12"
+                                       FontWeight="SemiBold" VerticalAlignment="Center"/>
+
+                            <Border Grid.Column="1" Width="72" Height="72" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="4"
+                                    Background="#F8FAFC" ClipToBounds="True">
+                                <Image Source="{Binding Image}" Stretch="Uniform" Margin="2"/>
+                            </Border>
+
+                            <!-- Toàn bộ nội dung bên phải ảnh (title + thông tin bán hàng) tô nền theo mức cạnh tranh -->
+                            <Border Grid.Column="2" Margin="14,0,0,0" VerticalAlignment="Center" CornerRadius="4" Padding="8,4">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsHighSales}" Value="True">
+                                                <Setter Property="Background" Value="#DCFCE7"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            <StackPanel>
+                                <TextBlock TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="58"
+                                           FontWeight="SemiBold" LineHeight="19" LineStackingStrategy="BlockLineHeight">
+                                    <Hyperlink NavigateUri="{Binding ProductUrl}" RequestNavigate="ProductLink_RequestNavigate"
+                                               Style="{StaticResource TitleLinkStyle}">
+                                        <Run Text="{Binding Title, Mode=OneWay}"/>
+                                    </Hyperlink><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource CopyButtonStyle}" Tag="{Binding Title}" Click="CopyTitle_Click" ToolTip="Copy title"/></InlineUIContainer><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource AnalyzeButtonStyle}" Click="AnalyzeProduct_Click" ToolTip="Analyze"/></InlineUIContainer><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource SearchEtsyButtonStyle}" ToolTip="Tìm title này trên Etsy"
+                                        Command="{Binding DataContext.SearchEtsyByTitleCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding Title}"/></InlineUIContainer><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource CopyLinkButtonStyle}" Tag="{Binding LinkText}" Click="CopyTitle_Click" ToolTip="Copy link"/></InlineUIContainer>
+                                </TextBlock>
+                                <!-- Khối thông tin bán hàng: nền tô theo mức cạnh tranh của trend (thấp xanh lá / trung bình vàng cam / cao đỏ) -->
+                                <Border ToolTip="{Binding Asin, StringFormat=ASIN: {0}}" Margin="0,4,0,0">
+                                <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                <TextBlock FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="340" VerticalAlignment="Center">
+                                    <Run Text="Brand:" Foreground="{StaticResource MutedBrush}"/>
+                                    <Run Text="{Binding Brand, Mode=OneWay}" FontWeight="SemiBold" Foreground="#374151"/>
+                                </TextBlock>
+                                <Button Style="{StaticResource BrandAnalyzeButtonStyle}" ToolTip="Phân tích brand này" VerticalAlignment="Center"
+                                        Command="{Binding DataContext.AnalyzeBrandCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                </StackPanel>
+                                <!-- Giá: cùng kiểu với giá bên Etsy (cỡ 12, đậm vừa, màu cam) -->
+                                <TextBlock Text="{Binding PriceText}" FontSize="12" FontWeight="SemiBold" Foreground="#EA580C" Margin="0,2,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PriceText}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="{Binding DetailLine}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding DetailLine}" Margin="0,3,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding DetailLine}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="{Binding RankLine}" FontSize="12" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" TextTrimming="CharacterEllipsis"
+                                           ToolTip="Best Sellers Rank của Clothing, Shoes &amp; Jewelry: số càng nhỏ thì càng bán chạy." Margin="0,3,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding RankLine}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{Binding EstimateBrush}" TextTrimming="CharacterEllipsis"
+                                           ToolTip="Số bán 30 ngày là ước tính (Amazon không công khai doanh số): dùng số 'bought in past month' nếu Amazon hiện, không thì quy đổi từ BSR. Chỉ để so sánh tương đối."
+                                           Margin="0,2,0,0">
+                                    <Run Text="{Binding EstimateLine, Mode=OneWay}"/>                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding EstimateLine}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- Trình duyệt ẩn: mở trang sản phẩm Amazon để lấy brand (AmazonBrandLoader) -->
+            <wv2:WebView2 Grid.Row="2" x:Name="AmazonBrandBrowser">
+                <wv2:WebView2.Style>
+                    <Style TargetType="wv2:WebView2">
+                        <Setter Property="Visibility" Value="Hidden"/>
+                        <Setter Property="Width" Value="2"/>
+                        <Setter Property="Height" Value="2"/>
+                        <Setter Property="HorizontalAlignment" Value="Left"/>
+                        <Setter Property="VerticalAlignment" Value="Top"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ShowAmazonBrowser}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Setter Property="Width" Value="NaN"/>
+                                <Setter Property="Height" Value="NaN"/>
+                                <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                                <Setter Property="VerticalAlignment" Value="Stretch"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </wv2:WebView2.Style>
+            </wv2:WebView2>
+
+            <!-- Trình duyệt tìm kiếm Amazon: luôn nằm trong cây giao diện để tải trang kết quả; chỉ hiện khi cần giải CAPTCHA -->
+            <wv2:WebView2 Grid.Row="2" x:Name="AmazonSearchBrowser">
+                <wv2:WebView2.Style>
+                    <Style TargetType="wv2:WebView2">
+                        <Setter Property="Visibility" Value="Hidden"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ShowAmazonSearchBrowser}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </wv2:WebView2.Style>
+            </wv2:WebView2>
+
+            <!-- Trạng thái rỗng -->
+            <TextBlock Grid.Row="2" Text="Nhập từ khóa rồi bấm Tìm để xem các sản phẩm áo thun trên Amazon."
+                       Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="280">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding AmazonQuery}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <!-- Phân trang listing -->
+            <Border Grid.Row="3" Height="52" Padding="20,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Background="White">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Visible"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding AmazonQuery}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Text="{Binding ProductRangeText}" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Button Content="&#xE76B;" FontFamily="Segoe MDL2 Assets" Command="{Binding PrevProductPageCommand}"
+                                Style="{StaticResource PageButtonStyle}" Margin="0,0,4,0"/>
+                        <ItemsControl ItemsSource="{Binding ProductPages}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Label}" Style="{StaticResource PageButtonStyle}" Margin="0,0,4,0"
+                                            Command="{Binding DataContext.GoToProductPageCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding Number}"
+                                            Tag="{Binding CurrentTag}" IsEnabled="{Binding IsClickable}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="&#xE76C;" FontFamily="Segoe MDL2 Assets" Command="{Binding NextProductPageCommand}"
+                                Style="{StaticResource PageButtonStyle}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Per page" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox Style="{StaticResource FlatComboStyle}" Width="72" Height="30" SelectedValuePath="Tag"
+                                  SelectedValue="{Binding ProductPageSize}">
+                            <ComboBoxItem Content="10" Tag="10"/>
+                            <ComboBoxItem Content="20" Tag="20"/>
+                            <ComboBoxItem Content="50" Tag="50"/>
+                            <ComboBoxItem Content="100" Tag="100"/>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+
+        </Grid>
+
+        <Border Grid.Column="1" Width="1" Background="{StaticResource BorderBrush}"/>
+
+        <!-- ===== Cột 1: Etsy ===== -->
+        <Grid Grid.Column="0" Background="White">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Tiêu đề: từ khóa đang tìm trên Etsy -->
+            <Border Grid.Row="0" Height="56" Padding="20,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Etsy" FontSize="15" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
+                        <TextBlock FontSize="11" Foreground="{StaticResource MutedBrush}">
+                            <Run Text="{Binding EtsyInfo, Mode=OneWay}"/>
+                        </TextBlock>
+                    </StackPanel>
+                    <!-- Nhập từ khóa rồi Enter (hoặc bấm nút tìm) để tìm trên Etsy -->
+                    <Grid Grid.Column="1" Margin="14,0,10,0" VerticalAlignment="Center">
+                        <TextBox Style="{StaticResource SearchBoxStyle}" Tag="Nhập từ khóa" Height="32"
+                                 Text="{Binding EtsyKeyword, UpdateSourceTrigger=PropertyChanged}">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Return" Command="{Binding SearchEtsyCommand}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+                        <!-- Bấm kính lúp (hoặc Enter) để tìm -->
+                        <Button Style="{StaticResource SearchIconButtonStyle}" Command="{Binding SearchEtsyCommand}" ToolTip="Tìm"/>
+                    </Grid>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="&#xE72C;" FontFamily="Segoe MDL2 Assets" Command="{Binding ReloadEtsyCommand}" ToolTip="Tải lại"
+                                Style="{StaticResource PageButtonStyle}" Margin="0,0,6,0"/>
+                        <Button Content="Mở Chrome" Click="EtsyOpenInChrome_Click" Style="{StaticResource PageButtonStyle}" Padding="12,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Tiến trình / lỗi -->
+            <StackPanel Grid.Row="1">
+                <ProgressBar IsIndeterminate="True" Height="2" BorderThickness="0" Foreground="{StaticResource PrimaryBrush}" Background="Transparent">
+                    <ProgressBar.Style>
+                        <Style TargetType="ProgressBar">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsLoadingEtsy}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ProgressBar.Style>
+                </ProgressBar>
+                <Grid Margin="20,8,20,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <!-- Thị trường Etsy đang dùng (vùng / tiền tệ) -->
+                    <TextBlock Text="{Binding EtsyRegionText}" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding EtsyRegionText}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                        <!-- Sắp xếp các sản phẩm đang hiển thị -->
+                    <CheckBox Grid.Column="1" Content="{Binding EtsyIpText}" IsChecked="{Binding EtsyHideIp}" VerticalAlignment="Center" FontSize="12"
+                              Foreground="{StaticResource MutedBrush}" Margin="10,0,0,0" Cursor="Hand"
+                              ToolTip="AI kiểm tra title (kèm brand/shop) của các sản phẩm ở trang này và ẩn sản phẩm có yếu tố bản quyền / nhãn hiệu (mức NGHI NGỜ và VI PHẠM). AI không có internet nên chỉ là sàng lọc nhanh, không thay cho việc tra cứu nhãn hiệu thật (USPTO). Cần API key AI ở nút ⚙ trong khung phân tích"/>
+                    <Button Grid.Column="2" Content="{Binding EtsyFilterButtonText}" Command="{Binding ToggleEtsyFiltersCommand}"
+                            Style="{StaticResource PageButtonStyle}" Padding="12,0" Margin="10,0,0,0"
+                            ToolTip="Thêm điều kiện lọc (kết hợp nhiều điều kiện) cho các sản phẩm đang hiển thị ở trang này"/>
+                </Grid>
+<!-- Khung điều kiện lọc: các điều kiện kết hợp theo "và", chỉ ảnh hưởng các sản phẩm đang hiển thị ở trang này -->
+                <Border Margin="20,0,20,8" Padding="12,10,12,6" Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4"
+                        Visibility="{Binding ShowEtsyFilters, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <ItemsControl ItemsSource="{Binding EtsyFilters}" ItemTemplate="{StaticResource FilterRowTemplate}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,2,0,4">
+                            <Button Content="+ Thêm điều kiện" Command="{Binding AddEtsyFilterCommand}" Style="{StaticResource PageButtonStyle}" Padding="12,0"/>
+                            <Button Content="Xóa hết" Command="{Binding ClearEtsyFiltersCommand}" Style="{StaticResource PageButtonStyle}" Padding="12,0" Margin="6,0,0,0"/>
+                            <TextBlock Text="{Binding EtsyFilterInfo}" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="{Binding EtsyError}" Foreground="#EF4444" FontSize="12" TextWrapping="Wrap" Margin="20,8">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Visible"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding EtsyError}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+
+            <!-- Danh sách listing Etsy: ảnh bên trái, title bên phải (giống cột 2) -->
+            <ListBox Grid.Row="2" ItemsSource="{Binding EtsyItems}" BorderThickness="0" Background="White" Padding="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
+                     Focusable="False">
+                <ListBox.Resources>
+                    <Style TargetType="ScrollViewer">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ScrollViewer">
+                                    <Grid>
+                                        <ScrollContentPresenter CanContentScroll="{TemplateBinding CanContentScroll}"/>
+                                        <ScrollBar x:Name="PART_VerticalScrollBar" Orientation="Vertical" HorizontalAlignment="Right"
+                                                   Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                                   Maximum="{TemplateBinding ScrollableHeight}"
+                                                   ViewportSize="{TemplateBinding ViewportHeight}"
+                                                   Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+                                    </Grid>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.Resources>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        <Setter Property="Focusable" Value="False"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Bd" Background="White" BorderBrush="{StaticResource BorderBrush}"
+                                            BorderThickness="0,0,0,1" Padding="20,12">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#F8FAFC"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Height="152">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Text="{Binding Index}" Foreground="{StaticResource MutedBrush}" FontSize="12"
+                                       FontWeight="SemiBold" VerticalAlignment="Center"/>
+
+                            <Border Grid.Column="1" Width="72" Height="72" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="4"
+                                    Background="#F8FAFC" ClipToBounds="True">
+                                <Image Source="{Binding Image}" Stretch="Uniform" Margin="2"/>
+                            </Border>
+
+                            <!-- Toàn bộ nội dung bên phải ảnh (title + thông tin bán hàng) tô nền theo mức cạnh tranh -->
+                            <Border Grid.Column="2" Margin="14,0,0,0" VerticalAlignment="Center" CornerRadius="4" Padding="8,4">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsHighSales}" Value="True">
+                                                <Setter Property="Background" Value="#DCFCE7"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            <StackPanel>
+                                <TextBlock TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="58"
+                                           FontWeight="SemiBold" LineHeight="19" LineStackingStrategy="BlockLineHeight">
+                                    <Hyperlink NavigateUri="{Binding Url}" RequestNavigate="ProductLink_RequestNavigate"
+                                               Style="{StaticResource TitleLinkStyle}">
+                                        <Run Text="{Binding Title, Mode=OneWay}"/>
+                                    </Hyperlink><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource CopyButtonStyle}" Tag="{Binding Title}" Click="CopyTitle_Click" ToolTip="Copy title"/></InlineUIContainer><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource AnalyzeButtonStyle}" Click="AnalyzeProduct_Click" ToolTip="Analyze"/></InlineUIContainer><InlineUIContainer BaselineAlignment="Center"><Button Style="{StaticResource CopyLinkButtonStyle}" Tag="{Binding LinkText}" Click="CopyTitle_Click" ToolTip="Copy link"/></InlineUIContainer>
+                                </TextBlock>
+                                <Border Margin="0,4,0,0">
+                                <StackPanel>
+                                <TextBlock Text="{Binding ShopText}" FontSize="12" Foreground="#374151" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding PriceText}" FontSize="12" FontWeight="SemiBold" Foreground="#EA580C" Margin="0,2,0,0"/>
+                                <TextBlock Text="{Binding DetailLine}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DetailLine}" Margin="0,4,0,0"/>
+                                <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{Binding EstimateBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"
+                                           ToolTip="{Binding EstimateTip}">
+                                    <Run Text="{Binding EstimateLine, Mode=OneWay}"/>                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding EstimateLine}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- Trình duyệt nhúng: luôn nằm trong cây giao diện để tải Etsy; chỉ hiện khi cần giải CAPTCHA -->
+            <!-- Trình duyệt ẩn thứ hai: mở lần lượt trang từng listing để lấy ngày đăng / review (EtsyDetailLoader) -->
+            <wv2:WebView2 Grid.Row="2" x:Name="EtsyDetailBrowser" Visibility="Hidden" Width="2" Height="2"
+                          HorizontalAlignment="Left" VerticalAlignment="Top"/>
+
+            <wv2:WebView2 Grid.Row="2" x:Name="EtsyBrowser">
+                <wv2:WebView2.Style>
+                    <Style TargetType="wv2:WebView2">
+                        <Setter Property="Visibility" Value="Hidden"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ShowEtsyBrowser}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </wv2:WebView2.Style>
+            </wv2:WebView2>
+
+            <!-- Trạng thái rỗng -->
+            <TextBlock Grid.Row="2" Text="Nhập từ khóa rồi bấm Tìm để xem các sản phẩm áo thun trên Etsy."
+                       Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="280" IsHitTestVisible="False">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding EtsyQuery}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <!-- Phân trang Etsy -->
+            <Border Grid.Row="3" Height="52" Padding="20,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Background="White">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Visible"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding EtsyQuery}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Text="{Binding EtsyPageInfo}" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Button Content="&#xE76B;" FontFamily="Segoe MDL2 Assets" Command="{Binding PrevEtsyPageCommand}"
+                                Style="{StaticResource PageButtonStyle}" Margin="0,0,4,0"/>
+                        <ItemsControl ItemsSource="{Binding EtsyPages}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Label}" Style="{StaticResource PageButtonStyle}" Margin="0,0,4,0"
+                                            Command="{Binding DataContext.GoToEtsyPageCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding Number}"
+                                            Tag="{Binding CurrentTag}" IsEnabled="{Binding IsClickable}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="&#xE76C;" FontFamily="Segoe MDL2 Assets" Command="{Binding NextEtsyPageCommand}"
+                                Style="{StaticResource PageButtonStyle}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Per page" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox Style="{StaticResource FlatComboStyle}" Width="72" Height="30" SelectedValuePath="Tag"
+                                  SelectedValue="{Binding EtsyPageSize}">
+                            <ComboBoxItem Content="10" Tag="10"/>
+                            <ComboBoxItem Content="20" Tag="20"/>
+                            <ComboBoxItem Content="50" Tag="50"/>
+                            <ComboBoxItem Content="100" Tag="100"/>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+
+        </Grid>
+
+        <Border Grid.Column="3" Width="1" Background="{StaticResource BorderBrush}"/>
+
+        <!-- ===== Cột 3: AI tra cứu (cùng khung phân tích với ReSearch) ===== -->
+        <Grid Grid.Column="4" Background="White">
+            <rs:AnalysisPanel DataContext="{Binding Analysis}"/>
+        </Grid>
+    </Grid>
+</Window>

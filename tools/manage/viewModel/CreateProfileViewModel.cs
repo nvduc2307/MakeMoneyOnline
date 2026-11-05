@@ -55,7 +55,7 @@ namespace ManageLogin.tools.manage.viewModel
         /// <summary>Tạo ViewModel; <paramref name="groups"/> là danh sách nhóm hiện có (dạng "id: Tên nhóm",
         /// xem GroupStorageService.FormatGroupLabel) để đổ vào ComboBox chọn nhóm - lấy từ trang Quản lý nhóm
         /// để hai nơi luôn khớp nhau. Nếu không truyền (vd. lúc thiết kế giao diện), dùng nhóm mặc định.</summary>
-        public CreateProfileViewModel(IEnumerable<string>? groups = null)
+        public CreateProfileViewModel(IEnumerable<string>? groups = null, IEnumerable<model.ProfileStorageItem>? sourceProfiles = null)
         {
             var groupList = groups?.ToList();
             Groups = new ObservableCollection<string>(
@@ -129,6 +129,12 @@ namespace ManageLogin.tools.manage.viewModel
                 catch { /* clipboard có thể không khả dụng */ }
             });
 
+            SourceProfiles = new ObservableCollection<model.ProfileStorageItem>(sourceProfiles ?? Enumerable.Empty<model.ProfileStorageItem>());
+            CopyFromSourceCommand = new RelayCommand(() =>
+            {
+                if (SelectedSourceProfile != null) ApplyProfileSettings(SelectedSourceProfile);
+            }, () => SelectedSourceProfile != null);
+
             CreateCommand = new RelayCommand(() => { });
             CancelCommand = new RelayCommand(() => { });
 
@@ -151,6 +157,25 @@ namespace ManageLogin.tools.manage.viewModel
         public ObservableCollection<string> LanguageOptions { get; }
         public ObservableCollection<string> DialogTabs { get; }
         public ObservableCollection<string> StartUrls { get; }
+
+        // ── Sao chép thông số từ hồ sơ đã có (chỉ dùng ở chế độ tạo mới) ──
+        /// <summary>Các hồ sơ đã có, để chọn trong ô "Sao chép từ".</summary>
+        public ObservableCollection<model.ProfileStorageItem> SourceProfiles { get; }
+
+        private model.ProfileStorageItem? _selectedSourceProfile;
+
+        /// <summary>Hồ sơ đang chọn trong ô "Sao chép từ"; bấm "Sao chép" để đổ thông số của hồ sơ này vào form.</summary>
+        public model.ProfileStorageItem? SelectedSourceProfile
+        {
+            get => _selectedSourceProfile;
+            set
+            {
+                if (SetProperty(ref _selectedSourceProfile, value))
+                    CopyFromSourceCommand.NotifyCanExecuteChanged();
+            }
+        }
+
+        public RelayCommand CopyFromSourceCommand { get; }
 
         // ── Form fields ──
         public string ProfileName
@@ -393,8 +418,15 @@ namespace ManageLogin.tools.manage.viewModel
         public void LoadFromProfile(model.ProfileStorageItem item)
         {
             EditingProfileId = item.Id;
-
             ProfileName = item.Name;
+            ApplyProfileSettings(item);
+            IsEditMode = true;
+        }
+
+        /// <summary>Đổ các thông số (nhóm, proxy, trình duyệt, độ phân giải, ngôn ngữ, URL mở) của một hồ sơ vào form.
+        /// Không đụng tới tên hồ sơ. Dùng chung cho chế độ sửa và chức năng "Sao chép từ" khi tạo mới.</summary>
+        private void ApplyProfileSettings(model.ProfileStorageItem item)
+        {
             if (!string.IsNullOrWhiteSpace(item.Group)) SelectedGroup = item.Group;
 
             ProxySource = string.IsNullOrWhiteSpace(item.ProxySource) ? NoProxySource : item.ProxySource;
@@ -411,8 +443,6 @@ namespace ManageLogin.tools.manage.viewModel
             StartUrls.Clear();
             foreach (var url in item.StartUrls)
                 StartUrls.Add(url);
-
-            IsEditMode = true;
         }
 
         // ── Kiểm tra kết nối proxy ──

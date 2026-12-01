@@ -11,6 +11,7 @@ namespace ManageLogin.tools.manage.view
         public ManageView()
         {
             InitializeComponent();
+            Title = $"{Title} v{ManageLogin.tools.update.action.UpdateService.CurrentVersion.ToString(3)}";
             DataContext = new ManageViewModel();
         }
 

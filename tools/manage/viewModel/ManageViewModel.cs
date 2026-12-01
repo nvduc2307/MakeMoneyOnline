@@ -154,6 +154,12 @@ namespace ManageLogin.tools.manage.viewModel
                 new() { Icon = "", Label = "Giá vàng", ContentKey = GoldPriceKey },
             };
 
+            // User (Member) chỉ thấy các tool được cấp; admin thấy đủ (xem AccessControl).
+            for (int i = NavItems.Count - 1; i >= 0; i--)
+            {
+                if (!AccessControl.CanAccess(NavItems[i].ContentKey)) NavItems.RemoveAt(i);
+            }
+
             Profiles = new ObservableCollection<ProfileItem>();
             ProfilesView = CollectionViewSource.GetDefaultView(Profiles);
             ProfilesView.Filter = MatchesProfileFilter;
@@ -305,6 +311,8 @@ namespace ManageLogin.tools.manage.viewModel
             SelectNavCommand = new RelayCommand<object>(param =>
             {
                 if (param is not NavItem selected) return;
+                // Chặn mở tool không được cấp kể cả khi gọi trực tiếp (không qua menu).
+                if (!AccessControl.CanAccess(selected.ContentKey)) return;
 
                 // Find Product mở cửa sổ riêng, không mở tab.
                 if (selected.ContentKey == FindProductKey)

@@ -38,6 +38,13 @@ namespace ManageLogin
         {
             try
             {
+                // Có bản mới thì bắt buộc cập nhật trước khi dùng app.
+                if (!await ManageLogin.tools.update.action.UpdateFlow.EnsureUpToDateAsync())
+                {
+                    Shutdown();
+                    return;
+                }
+
                 // Có phiên đã lưu thì phải hỏi máy chủ (mất vài giây): hiện cửa sổ chờ để app không trông như treo.
                 ManageLogin.tools.login.view.SplashView? splash = null;
                 if (ManageLogin.tools.login.action.AuthService.HasSavedSession())

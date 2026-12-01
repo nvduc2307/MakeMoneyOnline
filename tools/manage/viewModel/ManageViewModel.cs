@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Windows;
+using System.Windows.Data;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -31,11 +33,15 @@ namespace ManageLogin.tools.manage.viewModel
         private int _groupCurrentPage = 1;
         private bool _isAllGroupsSelected;
 
-        private readonly Random _random = new();
+        // ── Lọc bảng Profile theo nhóm ──
+        private GroupItem _selectedGroupFilter;
+
         private readonly DispatcherTimer _twoFactorTimer;
         private string _currentCode = string.Empty;
         private int _secondsRemaining = TwoFactorPeriodSeconds;
-        private bool _isSecretVisible;
+        private long _lastTwoFactorStep = -1;
+        private string _secretKeyInput = GenerateSecretKey();
+        private bool _isSecretKeyValid = true;
 
         private string _extensionSearchKeyword = string.Empty;
         private string _mailAccountsText = "hoang.tm94@hotmail.com|Vn8812kd|M.C523_BAY...|9e5f94bc-...";
@@ -59,6 +65,82 @@ namespace ManageLogin.tools.manage.viewModel
         private string _selectedDnsProvider = DnsViaProxyLabel;
         private string _customDnsHost = string.Empty;
 
+        // ── Find Product: cửa sổ riêng (Etsy | Amazon | AI), mở từ mục menu "Find Product" ──
+        private const string FindProductKey = "find-product";
+        private ManageLogin.tools.findProduct.view.FindProductView? _findProductWindow;
+
+        /// <summary>Mở cửa sổ Find Product; đang mở rồi thì đưa lên phía trước thay vì mở thêm cửa sổ.</summary>
+        private void OpenFindProduct()
+        {
+            if (_findProductWindow != null)
+            {
+                if (_findProductWindow.WindowState == WindowState.Minimized) _findProductWindow.WindowState = WindowState.Maximized;
+                _findProductWindow.Activate();
+                return;
+            }
+
+            _findProductWindow = new ManageLogin.tools.findProduct.view.FindProductView();
+            _findProductWindow.Closed += (_, _) => _findProductWindow = null;
+            _findProductWindow.Show();
+        }
+
+        // ── TikTok Keyword: cửa sổ riêng, đọc hashtag thịnh hành ở Hoa Kỳ qua proxy đã cấu hình ──
+        // ── POD Keyword: cửa sổ riêng, nhờ AI gợi ý từ khóa liên quan cho áo thun POD ──
+        private const string PodKeywordKey = "pod-keyword";
+        private ManageLogin.tools.pod.view.PodKeywordView? _podKeywordWindow;
+
+        /// <summary>Mở cửa sổ POD Keyword; đang mở rồi thì đưa lên phía trước.</summary>
+        private void OpenPodKeyword()
+        {
+            if (_podKeywordWindow != null)
+            {
+                if (_podKeywordWindow.WindowState == WindowState.Minimized) _podKeywordWindow.WindowState = WindowState.Maximized;
+                _podKeywordWindow.Activate();
+                return;
+            }
+
+            _podKeywordWindow = new ManageLogin.tools.pod.view.PodKeywordView();
+            _podKeywordWindow.Closed += (_, _) => _podKeywordWindow = null;
+            _podKeywordWindow.Show();
+        }
+
+        // ── Giá vàng: cửa sổ riêng, giá vàng thế giới và trong nước kèm chart theo ngày/tuần/tháng/năm ──
+        private const string GoldPriceKey = "gold-price";
+        private ManageLogin.tools.goldPrice.view.GoldPriceView? _goldPriceWindow;
+
+        /// <summary>Mở cửa sổ Giá vàng; đang mở rồi thì đưa lên phía trước.</summary>
+        private void OpenGoldPrice()
+        {
+            if (_goldPriceWindow != null)
+            {
+                if (_goldPriceWindow.WindowState == WindowState.Minimized) _goldPriceWindow.WindowState = WindowState.Maximized;
+                _goldPriceWindow.Activate();
+                return;
+            }
+
+            _goldPriceWindow = new ManageLogin.tools.goldPrice.view.GoldPriceView();
+            _goldPriceWindow.Closed += (_, _) => _goldPriceWindow = null;
+            _goldPriceWindow.Show();
+        }
+
+        private const string TikTokKeywordKey = "tiktok-keyword";
+        private ManageLogin.tools.tikTok.view.TikTokView? _tikTokWindow;
+
+        /// <summary>Mở cửa sổ TikTok Keyword; đang mở rồi thì đưa lên phía trước.</summary>
+        private void OpenTikTokKeyword()
+        {
+            if (_tikTokWindow != null)
+            {
+                if (_tikTokWindow.WindowState == WindowState.Minimized) _tikTokWindow.WindowState = WindowState.Maximized;
+                _tikTokWindow.Activate();
+                return;
+            }
+
+            _tikTokWindow = new ManageLogin.tools.tikTok.view.TikTokView();
+            _tikTokWindow.Closed += (_, _) => _tikTokWindow = null;
+            _tikTokWindow.Show();
+        }
+
         public ManageViewModel()
         {
             NavItems = new ObservableCollection<NavItem>
@@ -66,9 +148,16 @@ namespace ManageLogin.tools.manage.viewModel
                 new() { Icon = "", Label = "Quản lý Profile", IsSelected = true, ContentKey = "profile" },
                 new() { Icon = "", Label = "Quản lý nhóm", ContentKey = "groups" },
                 new() { Icon = "", Label = "2FA", ContentKey = "2fa" },
+                new() { Icon = "", Label = "Find Product", ContentKey = FindProductKey },
+                new() { Icon = "", Label = "TikTok Keyword (US)", ContentKey = TikTokKeywordKey },
+                new() { Icon = "", Label = "POD Keyword (AI)", ContentKey = PodKeywordKey },
+                new() { Icon = "", Label = "Giá vàng", ContentKey = GoldPriceKey },
             };
 
             Profiles = new ObservableCollection<ProfileItem>();
+            ProfilesView = CollectionViewSource.GetDefaultView(Profiles);
+            ProfilesView.Filter = MatchesProfileFilter;
+            _selectedGroupFilter = AllGroupsFilter;
             var stored = action.ProfileStorageService.Load();
             foreach (var item in stored.Profiles)
             {
@@ -106,6 +195,10 @@ namespace ManageLogin.tools.manage.viewModel
             foreach (var group in Groups)
                 group.PropertyChanged += Group_PropertyChanged;
             RecomputeGroupProfileCounts();
+
+            // ComboBox lọc nhóm luôn khớp với danh sách nhóm hiện có.
+            Groups.CollectionChanged += (_, _) => RebuildGroupFilterOptions();
+            RebuildGroupFilterOptions();
 
             Extensions = new ObservableCollection<ExtensionItem>
             {
@@ -213,6 +306,34 @@ namespace ManageLogin.tools.manage.viewModel
             {
                 if (param is not NavItem selected) return;
 
+                // Find Product mở cửa sổ riêng, không mở tab.
+                if (selected.ContentKey == FindProductKey)
+                {
+                    OpenFindProduct();
+                    return;
+                }
+
+                // TikTok Keyword cũng mở cửa sổ riêng (cần WebView2 toàn màn hình), không mở tab.
+                if (selected.ContentKey == TikTokKeywordKey)
+                {
+                    OpenTikTokKeyword();
+                    return;
+                }
+
+                // POD Keyword cũng mở cửa sổ riêng, không mở tab.
+                if (selected.ContentKey == PodKeywordKey)
+                {
+                    OpenPodKeyword();
+                    return;
+                }
+
+                // Giá vàng cũng mở cửa sổ riêng, không mở tab.
+                if (selected.ContentKey == GoldPriceKey)
+                {
+                    OpenGoldPrice();
+                    return;
+                }
+
                 var tab = OpenTabs.FirstOrDefault(t => ReferenceEquals(t.NavItem, selected));
                 if (tab == null)
                 {
@@ -241,7 +362,8 @@ namespace ManageLogin.tools.manage.viewModel
 
             CreateProfileCommand = new RelayCommand(() =>
             {
-                var dialog = new ManageLogin.tools.manage.view.CreateProfileDialog(GetGroupDisplayList());
+                var dialog = new ManageLogin.tools.manage.view.CreateProfileDialog(GetGroupDisplayList(),
+                    action.ProfileStorageService.Load().Profiles);
                 dialog.Owner = Application.Current.MainWindow;
                 if (dialog.ShowDialog() != true) return;
 
@@ -429,6 +551,7 @@ namespace ManageLogin.tools.manage.viewModel
             });
             RefreshGroupsCommand = new RelayCommand(() =>
             {
+                int filterId = _selectedGroupFilter.Id; // Groups.Clear() làm ComboBox lọc bỏ chọn; khôi phục sau khi nạp lại.
                 foreach (var group in Groups.ToList())
                     group.PropertyChanged -= Group_PropertyChanged;
                 Groups.Clear();
@@ -446,6 +569,8 @@ namespace ManageLogin.tools.manage.viewModel
                 }
                 RecomputeGroupProfileCounts();
                 RaiseGroupListChanged();
+                SelectedGroupFilter = Groups.FirstOrDefault(g => g.Id == filterId) ?? AllGroupsFilter;
+                DeleteGroupCommand.NotifyCanExecuteChanged();
             });
             GroupSettingsCommand = new RelayCommand(() => { });
             GroupPrevPageCommand = new RelayCommand(() => GroupCurrentPage--, () => GroupCurrentPage > 1);
@@ -453,6 +578,11 @@ namespace ManageLogin.tools.manage.viewModel
 
             CopyCodeCommand = new RelayCommand(() =>
             {
+                if (!IsSecretKeyValid)
+                {
+                    ToastService.Instance.Error("Khóa bí mật không hợp lệ");
+                    return;
+                }
                 try
                 {
                     Clipboard.SetText(CurrentCode);
@@ -460,24 +590,24 @@ namespace ManageLogin.tools.manage.viewModel
                 }
                 catch { ToastService.Instance.Error("Không thể sao chép mã OTP"); }
             });
-            ToggleSecretVisibilityCommand = new RelayCommand(() => IsSecretVisible = !IsSecretVisible);
-
-            CurrentCode = GenerateCode();
+            RefreshTwoFactorCode(force: true);
             _twoFactorTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-            _twoFactorTimer.Tick += (_, _) =>
-            {
-                SecondsRemaining--;
-                if (SecondsRemaining <= 0)
-                {
-                    CurrentCode = GenerateCode();
-                    SecondsRemaining = TwoFactorPeriodSeconds;
-                }
-            };
+            _twoFactorTimer.Tick += (_, _) => RefreshTwoFactorCode();
             _twoFactorTimer.Start();
         }
 
         public ObservableCollection<NavItem> NavItems { get; }
         public ObservableCollection<ProfileItem> Profiles { get; }
+
+        /// <summary>View của Profiles đã áp bộ lọc nhóm - nguồn dữ liệu hiển thị của DataGrid Profile.</summary>
+        public ICollectionView ProfilesView { get; }
+
+        /// <summary>Mục "Tất cả" trong ComboBox lọc nhóm. Id = 0 không trùng nhóm thật (nhóm bắt đầu từ DefaultGroupId = 1).</summary>
+        public GroupItem AllGroupsFilter { get; } = new() { Id = 0, Name = "Tất cả" };
+
+        /// <summary>Các lựa chọn của ComboBox lọc nhóm: "Tất cả" + mọi nhóm trong Groups (dựng lại mỗi khi danh sách nhóm đổi).</summary>
+        public ObservableCollection<GroupItem> GroupFilterOptions { get; } = new();
+
         public ObservableCollection<GroupItem> Groups { get; }
         public ObservableCollection<ManageTabItem> OpenTabs { get; } = new();
         public ObservableCollection<ExtensionItem> Extensions { get; }
@@ -487,10 +617,23 @@ namespace ManageLogin.tools.manage.viewModel
         public ServiceToggleViewModel Ipv6ProxyService { get; }
         public ServiceToggleViewModel DcomProxyService { get; }
 
-        /// <summary>Khóa bí mật TOTP giả lập (Base32, 52 ký tự), sinh một lần khi mở màn hình.</summary>
-        public string SecretKey { get; } = GenerateSecretKey();
+        /// <summary>Khóa bí mật người dùng nhập/dán: Base32 thuần hoặc liên kết otpauth:// (lấy từ ảnh QR). Mặc định là khóa ngẫu nhiên.</summary>
+        public string SecretKeyInput
+        {
+            get => _secretKeyInput;
+            set
+            {
+                if (SetProperty(ref _secretKeyInput, value ?? string.Empty))
+                    RefreshTwoFactorCode(force: true);
+            }
+        }
 
-        public string MaskedSecretKey => new string('•', SecretKey.Length);
+        /// <summary>false khi khóa đang nhập không giải mã được Base32 -> mã hiển thị "------".</summary>
+        public bool IsSecretKeyValid
+        {
+            get => _isSecretKeyValid;
+            private set => SetProperty(ref _isSecretKeyValid, value);
+        }
 
         public string SearchKeyword
         {
@@ -502,6 +645,18 @@ namespace ManageLogin.tools.manage.viewModel
         {
             get => _sortField;
             set => SetProperty(ref _sortField, value);
+        }
+
+        /// <summary>Nhóm đang lọc bảng Profile; AllGroupsFilter nghĩa là "Tất cả" (mặc định).</summary>
+        public GroupItem SelectedGroupFilter
+        {
+            get => _selectedGroupFilter;
+            set
+            {
+                // ComboBox báo null khi nhóm đang chọn bị xóa khỏi danh sách -> quay về "Tất cả".
+                if (SetProperty(ref _selectedGroupFilter, value ?? AllGroupsFilter))
+                    ProfilesView.Refresh();
+            }
         }
 
         public string PageSize
@@ -530,7 +685,8 @@ namespace ManageLogin.tools.manage.viewModel
             set
             {
                 bool selectAll = value == true;
-                foreach (var profile in Profiles) profile.IsSelected = selectAll;
+                // Chỉ chọn các dòng đang hiển thị (sau khi lọc theo nhóm) để không chọn nhầm profile đang bị ẩn.
+                foreach (ProfileItem profile in ProfilesView) profile.IsSelected = selectAll;
             }
         }
 
@@ -576,12 +732,6 @@ namespace ManageLogin.tools.manage.viewModel
 
         /// <summary>Tỉ lệ thời gian còn lại (1 = vừa mới sinh mã, 0 = sắp hết hạn), dùng cho vòng tròn & thanh đếm ngược.</summary>
         public double ProgressFraction => SecondsRemaining / (double)TwoFactorPeriodSeconds;
-
-        public bool IsSecretVisible
-        {
-            get => _isSecretVisible;
-            set => SetProperty(ref _isSecretVisible, value);
-        }
 
         // ── Cấu hình DNS chung của "Xoay Proxy" ──
         public ObservableCollection<string> DnsProviderOptions { get; }
@@ -784,7 +934,8 @@ namespace ManageLogin.tools.manage.viewModel
                     message: "Bạn có chắc muốn đăng xuất?",
                     detail: "Phiên đăng nhập đã lưu trên máy này sẽ bị xóa, bạn cần đăng nhập lại để tiếp tục.",
                     confirmText: "Đăng xuất",
-                    cancelText: "Hủy"))
+                    cancelText: "Hủy",
+                    iconGlyph: ""))
                 return;
 
             ManageLogin.tools.login.action.AuthService.Logout();
@@ -800,7 +951,6 @@ namespace ManageLogin.tools.manage.viewModel
         public RelayCommand<object> AddTagCommand { get; }
         public RelayCommand<object> RowMenuCommand { get; }
         public RelayCommand CopyCodeCommand { get; }
-        public RelayCommand ToggleSecretVisibilityCommand { get; }
         public RelayCommand AddExtensionCommand { get; }
         public RelayCommand RefreshExtensionsCommand { get; }
         public RelayCommand ReadMailCommand { get; }
@@ -827,13 +977,17 @@ namespace ManageLogin.tools.manage.viewModel
             var selected = Profiles.Where(p => p.IsSelected).ToList();
             if (selected.Count == 0) return;
 
-            string message = selected.Count == 1
-                ? $"Bạn có chắc chắn muốn xóa hồ sơ \"{selected[0].Name}\"? Hành động này không thể hoàn tác."
-                : $"Bạn có chắc chắn muốn xóa {selected.Count} hồ sơ đã chọn? Hành động này không thể hoàn tác.";
-
-            var confirm = MessageBox.Show(message, "Xác nhận xóa hồ sơ",
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-            if (confirm != MessageBoxResult.Yes) return;
+            bool confirmed = ManageLogin.tools.common.view.ConfirmDialog.Ask(
+                Application.Current.MainWindow,
+                title: selected.Count == 1 ? "Xóa hồ sơ?" : $"Xóa {selected.Count} hồ sơ?",
+                message: selected.Count == 1
+                    ? $"Hồ sơ \"{selected[0].Name}\" sẽ bị xóa."
+                    : $"{selected.Count} hồ sơ đã chọn sẽ bị xóa.",
+                detail: "Hành động này không thể hoàn tác. Dữ liệu trình duyệt của hồ sơ cũng sẽ bị xóa.",
+                confirmText: "Xóa hồ sơ",
+                cancelText: "Hủy",
+                danger: true);
+            if (!confirmed) return;
 
             foreach (var profile in selected)
             {
@@ -915,6 +1069,12 @@ namespace ManageLogin.tools.manage.viewModel
 
         private void Profile_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
+            // Đổi nhóm (sửa hồ sơ / xóa nhóm) có thể đưa profile ra khỏi hoặc vào bộ lọc đang chọn.
+            if (e.PropertyName == nameof(ProfileItem.GroupName))
+            {
+                ProfilesView.Refresh();
+                return;
+            }
             if (e.PropertyName != nameof(ProfileItem.IsSelected)) return;
 
             OnPropertyChanged(nameof(SelectedCount));
@@ -938,6 +1098,27 @@ namespace ManageLogin.tools.manage.viewModel
         {
             foreach (var group in Groups)
                 group.ProfileCount = Profiles.Count(p => action.GroupStorageService.ExtractGroupId(p.GroupName) == group.Id);
+        }
+
+        /// <summary>Dựng lại danh sách ComboBox lọc nhóm ("Tất cả" + các nhóm hiện có). Giữ lựa chọn cũ nếu nhóm đó vẫn còn, không thì về "Tất cả".</summary>
+        private void RebuildGroupFilterOptions()
+        {
+            int selectedId = _selectedGroupFilter.Id;
+            GroupFilterOptions.Clear();
+            GroupFilterOptions.Add(AllGroupsFilter);
+            foreach (var group in Groups) GroupFilterOptions.Add(group);
+
+            SelectedGroupFilter = Groups.FirstOrDefault(g => g.Id == selectedId) ?? AllGroupsFilter;
+            // Làm ComboBox đọc lại lựa chọn sau khi danh sách đã có đủ mục (Clear có thể đã làm nó bỏ chọn).
+            OnPropertyChanged(nameof(SelectedGroupFilter));
+        }
+
+        /// <summary>Bộ lọc của bảng Profile: chỉ giữ các profile thuộc nhóm đang chọn (hoặc tất cả khi chọn "Tất cả").</summary>
+        private bool MatchesProfileFilter(object item)
+        {
+            if (item is not ProfileItem profile) return false;
+            if (ReferenceEquals(_selectedGroupFilter, AllGroupsFilter)) return true;
+            return action.GroupStorageService.ExtractGroupId(profile.GroupName) == _selectedGroupFilter.Id;
         }
 
         private bool MatchesGroupSearch(GroupItem group) =>
@@ -969,13 +1150,19 @@ namespace ManageLogin.tools.manage.viewModel
                 if (selected.Count == 0) return;
             }
 
-            string message = selected.Count == 1
-                ? $"Bạn có chắc chắn muốn xóa nhóm \"{selected[0].Name}\"? Các profile trong nhóm sẽ được chuyển về nhóm mặc định."
-                : $"Bạn có chắc chắn muốn xóa {selected.Count} nhóm đã chọn? Các profile trong các nhóm này sẽ được chuyển về nhóm mặc định.";
-
-            var confirm = MessageBox.Show(message, "Xác nhận xóa nhóm",
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-            if (confirm != MessageBoxResult.Yes) return;
+            bool confirmed = ManageLogin.tools.common.view.ConfirmDialog.Ask(
+                Application.Current.MainWindow,
+                title: selected.Count == 1 ? "Xóa nhóm?" : $"Xóa {selected.Count} nhóm?",
+                message: selected.Count == 1
+                    ? $"Nhóm \"{selected[0].Name}\" sẽ bị xóa."
+                    : $"{selected.Count} nhóm đã chọn sẽ bị xóa.",
+                detail: selected.Count == 1
+                    ? "Các profile trong nhóm sẽ được chuyển về nhóm mặc định."
+                    : "Các profile trong các nhóm này sẽ được chuyển về nhóm mặc định.",
+                confirmText: "Xóa nhóm",
+                cancelText: "Hủy",
+                danger: true);
+            if (!confirmed) return;
 
             action.GroupStorageService.RemoveGroups(selected.Select(g => g.Id));
 
@@ -993,6 +1180,7 @@ namespace ManageLogin.tools.manage.viewModel
 
             RecomputeGroupProfileCounts();
             OnPropertyChanged(nameof(GroupSelectedCount));
+            DeleteGroupCommand.NotifyCanExecuteChanged();
             _isAllGroupsSelected = Groups.Count > 0 && Groups.All(g => g.IsSelected);
             OnPropertyChanged(nameof(IsAllGroupsSelected));
             RaiseGroupListChanged();
@@ -1003,6 +1191,9 @@ namespace ManageLogin.tools.manage.viewModel
             if (e.PropertyName != nameof(GroupItem.IsSelected)) return;
 
             OnPropertyChanged(nameof(GroupSelectedCount));
+            // Nút "Xóa" của tab Nhóm chỉ bật khi có nhóm được chọn. Phải báo lại mỗi lần chọn/bỏ chọn,
+            // nếu không nút sẽ luôn xám dù đã tick nhóm.
+            DeleteGroupCommand.NotifyCanExecuteChanged();
             _isAllGroupsSelected = Groups.Count > 0 && Groups.All(g => g.IsSelected);
             OnPropertyChanged(nameof(IsAllGroupsSelected));
         }
@@ -1022,7 +1213,86 @@ namespace ManageLogin.tools.manage.viewModel
             return $"{(int)(span.TotalDays / 365)} năm trước";
         }
 
-        private string GenerateCode() => _random.Next(0, 1_000_000).ToString("D6");
+        /// <summary>Cập nhật đồng hồ đếm ngược và mã TOTP. Mã chỉ tính lại khi sang khung 30 giây mới (hoặc khi force).</summary>
+        private void RefreshTwoFactorCode(bool force = false)
+        {
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            long step = now / TwoFactorPeriodSeconds;
+            SecondsRemaining = TwoFactorPeriodSeconds - (int)(now % TwoFactorPeriodSeconds);
+
+            if (!force && step == _lastTwoFactorStep) return;
+            _lastTwoFactorStep = step;
+
+            byte[]? key = DecodeBase32(NormalizeSecret(_secretKeyInput));
+            IsSecretKeyValid = key != null;
+            CurrentCode = key != null ? ComputeTotp(key, step) : "------";
+        }
+
+        /// <summary>Lấy khóa từ liên kết otpauth:// (tham số secret=) hoặc chuỗi thô; bỏ khoảng trắng, gạch ngang, padding '=' và đưa về chữ hoa.</summary>
+        private static string NormalizeSecret(string raw)
+        {
+            string text = raw.Trim();
+            if (text.StartsWith("otpauth://", StringComparison.OrdinalIgnoreCase))
+                text = ExtractSecretParam(text) ?? string.Empty;
+
+            var chars = text.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray();
+            return new string(chars).TrimEnd('=');
+        }
+
+        private static string? ExtractSecretParam(string uri)
+        {
+            int q = uri.IndexOf('?');
+            if (q < 0) return null;
+
+            foreach (string part in uri[(q + 1)..].Split('&'))
+            {
+                int eq = part.IndexOf('=');
+                if (eq > 0 && part[..eq].Equals("secret", StringComparison.OrdinalIgnoreCase))
+                    return Uri.UnescapeDataString(part[(eq + 1)..]);
+            }
+            return null;
+        }
+
+        /// <summary>Giải mã Base32 (RFC 4648, bảng A–Z, 2–7). Trả null nếu có ký tự lạ hoặc không đủ byte.</summary>
+        private static byte[]? DecodeBase32(string input)
+        {
+            const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+            var bytes = new List<byte>();
+            int buffer = 0, bitsLeft = 0;
+
+            foreach (char c in input)
+            {
+                int value = alphabet.IndexOf(c);
+                if (value < 0) return null;
+
+                buffer = (buffer << 5) | value;
+                bitsLeft += 5;
+                if (bitsLeft >= 8)
+                {
+                    bitsLeft -= 8;
+                    bytes.Add((byte)(buffer >> bitsLeft));
+                    buffer &= (1 << bitsLeft) - 1;
+                }
+            }
+            return bytes.Count > 0 ? bytes.ToArray() : null;
+        }
+
+        /// <summary>TOTP chuẩn (RFC 6238): HMAC-SHA1 trên bộ đếm thời gian, lấy 6 chữ số.</summary>
+        private static string ComputeTotp(byte[] key, long timeStep)
+        {
+            byte[] counter = BitConverter.GetBytes(timeStep);
+            if (BitConverter.IsLittleEndian) Array.Reverse(counter);
+
+            using var hmac = new HMACSHA1(key);
+            byte[] hash = hmac.ComputeHash(counter);
+
+            int offset = hash[^1] & 0x0F;
+            int binary = ((hash[offset] & 0x7F) << 24)
+                         | (hash[offset + 1] << 16)
+                         | (hash[offset + 2] << 8)
+                         | hash[offset + 3];
+            return (binary % 1_000_000).ToString("D6");
+        }
 
         private static string GenerateSecretKey()
         {

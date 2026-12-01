@@ -65,29 +65,21 @@
             <TextBlock Grid.Column="0" Text="KHÓA BÍ MẬT" FontSize="11" FontWeight="SemiBold"
                        Foreground="{StaticResource MvMutedTextBrush}" VerticalAlignment="Center"/>
             <Border Grid.Column="1" Background="{StaticResource MvPrimarySoftBrush}" CornerRadius="10" Padding="8,3">
-                <TextBlock Text="Base32, 52 ký tự" FontSize="11" Foreground="{StaticResource MvPrimaryBrush}"/>
+                <TextBlock Text="Base32" FontSize="11" Foreground="{StaticResource MvPrimaryBrush}"/>
             </Border>
         </Grid>
 
-        <Border Width="520" Background="{StaticResource MvInputBg}" CornerRadius="9" Margin="0,8,0,0" Padding="14,10">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" FontFamily="Consolas" FontSize="13" VerticalAlignment="Center"
-                           Foreground="{StaticResource MvDarkTextBrush}" Text="{Binding SecretKey}"
-                           Visibility="{Binding IsSecretVisible, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                <TextBlock Grid.Column="0" FontFamily="Consolas" FontSize="13" VerticalAlignment="Center"
-                           Foreground="{StaticResource MvDarkTextBrush}" Text="{Binding MaskedSecretKey}"
-                           Visibility="{Binding IsSecretVisible, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
-                <Button Grid.Column="1" Style="{StaticResource MvIconButtonStyle}" Command="{Binding ToggleSecretVisibilityCommand}">
-                    <TextBlock Text="&#xE7B3;" Style="{StaticResource MvIconStyle}"/>
-                </Button>
-            </Grid>
-        </Border>
+        <StackPanel Width="520" Margin="0,8,0,0">
+            <TextBox Text="{Binding SecretKeyInput, UpdateSourceTrigger=PropertyChanged}"
+                     Style="{StaticResource MvTextBoxStyle}"
+                     FontFamily="Consolas" FontSize="13" MinHeight="40" Padding="12,8"
+                     ToolTip="Nhập hoặc dán khóa Base32, hoặc liên kết otpauth://"/>
+            <TextBlock Margin="2,6,0,0" FontSize="12" Foreground="{StaticResource MvOfflineBrush}"
+                       Text="Khóa không hợp lệ: chỉ gồm chữ A–Z và số 2–7"
+                       Visibility="{Binding IsSecretKeyValid, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+        </StackPanel>
 
         <TextBlock Width="520" Margin="0,10,0,0" FontSize="12" Foreground="{StaticResource MvMutedTextBrush}" TextWrapping="Wrap"
-                   Text="Khóa được lưu trên máy này. Bạn dán được cả liên kết otpauth:// nằm sau ảnh QR."/>
+                   Text="Dán khóa Base32 hoặc liên kết otpauth:// (lấy từ ảnh QR) để tạo mã TOTP 6 số, đổi mỗi 30 giây. Khóa chỉ dùng trong phiên hiện tại, không được lưu lại."/>
     </StackPanel>
 </UserControl>

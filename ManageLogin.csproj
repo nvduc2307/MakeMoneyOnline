@@ -14,6 +14,25 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="auth-server\**" />
+    <Compile Remove="bin\**" />
+    <Compile Remove="installer\**" />
+    <Compile Remove="obj\**" />
+    <EmbeddedResource Remove="auth-server\**" />
+    <EmbeddedResource Remove="bin\**" />
+    <EmbeddedResource Remove="installer\**" />
+    <EmbeddedResource Remove="obj\**" />
+    <None Remove="auth-server\**" />
+    <None Remove="bin\**" />
+    <None Remove="installer\**" />
+    <None Remove="obj\**" />
+    <Page Remove="auth-server\**" />
+    <Page Remove="bin\**" />
+    <Page Remove="installer\**" />
+    <Page Remove="obj\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Resource Include="app.ico" />
   </ItemGroup>
 
@@ -38,6 +57,7 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
+    <PackageReference Include="ScottPlot.WPF" Version="5.1.59" />
   </ItemGroup>
 
 </Project>

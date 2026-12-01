@@ -12,6 +12,7 @@ namespace ManageLogin.tools.login.view
         public LoginView()
         {
             InitializeComponent();
+            Title = $"{Title} v{ManageLogin.tools.update.action.UpdateService.CurrentVersion.ToString(3)}";
             var viewModel = new LoginViewModel();
             viewModel.LoginSucceeded += (_, _) => DialogResult = true;
             DataContext = viewModel;

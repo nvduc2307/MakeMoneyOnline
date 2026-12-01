@@ -4,8 +4,10 @@ obj/
 .git/
 *.user
 
-# Bộ cài (file publish/output và script Inno Setup) và máy chủ xác thực (Apps Script, khóa RSA): không đẩy lên git
-installer/
+# Bộ cài: chỉ ignore file build (publish/output). Script Inno Setup được track; file .exe đưa lên GitHub Releases.
+# Máy chủ xác thực (Apps Script, khóa RSA): không đẩy lên git
+installer/publish/
+installer/output/
 auth-server/
 
 dist/

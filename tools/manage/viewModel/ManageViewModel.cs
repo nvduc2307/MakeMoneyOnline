@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Threading;
@@ -35,11 +36,12 @@ namespace ManageLogin.tools.manage.viewModel
         // ── Lọc bảng Profile theo nhóm ──
         private GroupItem _selectedGroupFilter;
 
-        private readonly Random _random = new();
         private readonly DispatcherTimer _twoFactorTimer;
         private string _currentCode = string.Empty;
         private int _secondsRemaining = TwoFactorPeriodSeconds;
-        private bool _isSecretVisible;
+        private long _lastTwoFactorStep = -1;
+        private string _secretKeyInput = GenerateSecretKey();
+        private bool _isSecretKeyValid = true;
 
         private string _extensionSearchKeyword = string.Empty;
         private string _mailAccountsText = "hoang.tm94@hotmail.com|Vn8812kd|M.C523_BAY...|9e5f94bc-...";
@@ -102,6 +104,25 @@ namespace ManageLogin.tools.manage.viewModel
             _podKeywordWindow.Show();
         }
 
+        // ── Giá vàng: cửa sổ riêng, giá vàng thế giới và trong nước kèm chart theo ngày/tuần/tháng/năm ──
+        private const string GoldPriceKey = "gold-price";
+        private ManageLogin.tools.goldPrice.view.GoldPriceView? _goldPriceWindow;
+
+        /// <summary>Mở cửa sổ Giá vàng; đang mở rồi thì đưa lên phía trước.</summary>
+        private void OpenGoldPrice()
+        {
+            if (_goldPriceWindow != null)
+            {
+                if (_goldPriceWindow.WindowState == WindowState.Minimized) _goldPriceWindow.WindowState = WindowState.Maximized;
+                _goldPriceWindow.Activate();
+                return;
+            }
+
+            _goldPriceWindow = new ManageLogin.tools.goldPrice.view.GoldPriceView();
+            _goldPriceWindow.Closed += (_, _) => _goldPriceWindow = null;
+            _goldPriceWindow.Show();
+        }
+
         private const string TikTokKeywordKey = "tiktok-keyword";
         private ManageLogin.tools.tikTok.view.TikTokView? _tikTokWindow;
 
@@ -130,6 +151,7 @@ namespace ManageLogin.tools.manage.viewModel
                 new() { Icon = "", Label = "Find Product", ContentKey = FindProductKey },
                 new() { Icon = "", Label = "TikTok Keyword (US)", ContentKey = TikTokKeywordKey },
                 new() { Icon = "", Label = "POD Keyword (AI)", ContentKey = PodKeywordKey },
+                new() { Icon = "", Label = "Giá vàng", ContentKey = GoldPriceKey },
             };
 
             Profiles = new ObservableCollection<ProfileItem>();
@@ -302,6 +324,13 @@ namespace ManageLogin.tools.manage.viewModel
                 if (selected.ContentKey == PodKeywordKey)
                 {
                     OpenPodKeyword();
+                    return;
+                }
+
+                // Giá vàng cũng mở cửa sổ riêng, không mở tab.
+                if (selected.ContentKey == GoldPriceKey)
+                {
+                    OpenGoldPrice();
                     return;
                 }
 
@@ -549,6 +578,11 @@ namespace ManageLogin.tools.manage.viewModel
 
             CopyCodeCommand = new RelayCommand(() =>
             {
+                if (!IsSecretKeyValid)
+                {
+                    ToastService.Instance.Error("Khóa bí mật không hợp lệ");
+                    return;
+                }
                 try
                 {
                     Clipboard.SetText(CurrentCode);
@@ -556,19 +590,9 @@ namespace ManageLogin.tools.manage.viewModel
                 }
                 catch { ToastService.Instance.Error("Không thể sao chép mã OTP"); }
             });
-            ToggleSecretVisibilityCommand = new RelayCommand(() => IsSecretVisible = !IsSecretVisible);
-
-            CurrentCode = GenerateCode();
+            RefreshTwoFactorCode(force: true);
             _twoFactorTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-            _twoFactorTimer.Tick += (_, _) =>
-            {
-                SecondsRemaining--;
-                if (SecondsRemaining <= 0)
-                {
-                    CurrentCode = GenerateCode();
-                    SecondsRemaining = TwoFactorPeriodSeconds;
-                }
-            };
+            _twoFactorTimer.Tick += (_, _) => RefreshTwoFactorCode();
             _twoFactorTimer.Start();
         }
 
@@ -593,10 +617,23 @@ namespace ManageLogin.tools.manage.viewModel
         public ServiceToggleViewModel Ipv6ProxyService { get; }
         public ServiceToggleViewModel DcomProxyService { get; }
 
-        /// <summary>Khóa bí mật TOTP giả lập (Base32, 52 ký tự), sinh một lần khi mở màn hình.</summary>
-        public string SecretKey { get; } = GenerateSecretKey();
+        /// <summary>Khóa bí mật người dùng nhập/dán: Base32 thuần hoặc liên kết otpauth:// (lấy từ ảnh QR). Mặc định là khóa ngẫu nhiên.</summary>
+        public string SecretKeyInput
+        {
+            get => _secretKeyInput;
+            set
+            {
+                if (SetProperty(ref _secretKeyInput, value ?? string.Empty))
+                    RefreshTwoFactorCode(force: true);
+            }
+        }
 
-        public string MaskedSecretKey => new string('•', SecretKey.Length);
+        /// <summary>false khi khóa đang nhập không giải mã được Base32 -> mã hiển thị "------".</summary>
+        public bool IsSecretKeyValid
+        {
+            get => _isSecretKeyValid;
+            private set => SetProperty(ref _isSecretKeyValid, value);
+        }
 
         public string SearchKeyword
         {
@@ -695,12 +732,6 @@ namespace ManageLogin.tools.manage.viewModel
 
         /// <summary>Tỉ lệ thời gian còn lại (1 = vừa mới sinh mã, 0 = sắp hết hạn), dùng cho vòng tròn & thanh đếm ngược.</summary>
         public double ProgressFraction => SecondsRemaining / (double)TwoFactorPeriodSeconds;
-
-        public bool IsSecretVisible
-        {
-            get => _isSecretVisible;
-            set => SetProperty(ref _isSecretVisible, value);
-        }
 
         // ── Cấu hình DNS chung của "Xoay Proxy" ──
         public ObservableCollection<string> DnsProviderOptions { get; }
@@ -920,7 +951,6 @@ namespace ManageLogin.tools.manage.viewModel
         public RelayCommand<object> AddTagCommand { get; }
         public RelayCommand<object> RowMenuCommand { get; }
         public RelayCommand CopyCodeCommand { get; }
-        public RelayCommand ToggleSecretVisibilityCommand { get; }
         public RelayCommand AddExtensionCommand { get; }
         public RelayCommand RefreshExtensionsCommand { get; }
         public RelayCommand ReadMailCommand { get; }
@@ -1183,7 +1213,86 @@ namespace ManageLogin.tools.manage.viewModel
             return $"{(int)(span.TotalDays / 365)} năm trước";
         }
 
-        private string GenerateCode() => _random.Next(0, 1_000_000).ToString("D6");
+        /// <summary>Cập nhật đồng hồ đếm ngược và mã TOTP. Mã chỉ tính lại khi sang khung 30 giây mới (hoặc khi force).</summary>
+        private void RefreshTwoFactorCode(bool force = false)
+        {
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            long step = now / TwoFactorPeriodSeconds;
+            SecondsRemaining = TwoFactorPeriodSeconds - (int)(now % TwoFactorPeriodSeconds);
+
+            if (!force && step == _lastTwoFactorStep) return;
+            _lastTwoFactorStep = step;
+
+            byte[]? key = DecodeBase32(NormalizeSecret(_secretKeyInput));
+            IsSecretKeyValid = key != null;
+            CurrentCode = key != null ? ComputeTotp(key, step) : "------";
+        }
+
+        /// <summary>Lấy khóa từ liên kết otpauth:// (tham số secret=) hoặc chuỗi thô; bỏ khoảng trắng, gạch ngang, padding '=' và đưa về chữ hoa.</summary>
+        private static string NormalizeSecret(string raw)
+        {
+            string text = raw.Trim();
+            if (text.StartsWith("otpauth://", StringComparison.OrdinalIgnoreCase))
+                text = ExtractSecretParam(text) ?? string.Empty;
+
+            var chars = text.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray();
+            return new string(chars).TrimEnd('=');
+        }
+
+        private static string? ExtractSecretParam(string uri)
+        {
+            int q = uri.IndexOf('?');
+            if (q < 0) return null;
+
+            foreach (string part in uri[(q + 1)..].Split('&'))
+            {
+                int eq = part.IndexOf('=');
+                if (eq > 0 && part[..eq].Equals("secret", StringComparison.OrdinalIgnoreCase))
+                    return Uri.UnescapeDataString(part[(eq + 1)..]);
+            }
+            return null;
+        }
+
+        /// <summary>Giải mã Base32 (RFC 4648, bảng A–Z, 2–7). Trả null nếu có ký tự lạ hoặc không đủ byte.</summary>
+        private static byte[]? DecodeBase32(string input)
+        {
+            const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+            var bytes = new List<byte>();
+            int buffer = 0, bitsLeft = 0;
+
+            foreach (char c in input)
+            {
+                int value = alphabet.IndexOf(c);
+                if (value < 0) return null;
+
+                buffer = (buffer << 5) | value;
+                bitsLeft += 5;
+                if (bitsLeft >= 8)
+                {
+                    bitsLeft -= 8;
+                    bytes.Add((byte)(buffer >> bitsLeft));
+                    buffer &= (1 << bitsLeft) - 1;
+                }
+            }
+            return bytes.Count > 0 ? bytes.ToArray() : null;
+        }
+
+        /// <summary>TOTP chuẩn (RFC 6238): HMAC-SHA1 trên bộ đếm thời gian, lấy 6 chữ số.</summary>
+        private static string ComputeTotp(byte[] key, long timeStep)
+        {
+            byte[] counter = BitConverter.GetBytes(timeStep);
+            if (BitConverter.IsLittleEndian) Array.Reverse(counter);
+
+            using var hmac = new HMACSHA1(key);
+            byte[] hash = hmac.ComputeHash(counter);
+
+            int offset = hash[^1] & 0x0F;
+            int binary = ((hash[offset] & 0x7F) << 24)
+                         | (hash[offset + 1] << 16)
+                         | (hash[offset + 2] << 8)
+                         | hash[offset + 3];
+            return (binary % 1_000_000).ToString("D6");
+        }
 
         private static string GenerateSecretKey()
         {

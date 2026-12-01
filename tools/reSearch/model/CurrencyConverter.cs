@@ -30,6 +30,10 @@ namespace ManageLogin.tools.reSearch.model
         /// <summary>Tải tỷ giá (một lần). Gọi nhiều lần vẫn an toàn; lỗi thì lần gọi sau thử lại.</summary>
         public static Task EnsureRatesAsync() => _loading ??= LoadAsync();
 
+        /// <summary>Số đơn vị <paramref name="currency"/> đổi được 1 USD (ví dụ "VND" → 25729), hoặc null khi chưa tải được tỷ giá.</summary>
+        public static double? GetRate(string currency) =>
+            _rates != null && _rates.TryGetValue(currency, out var rate) ? rate : null;
+
         private static async Task LoadAsync()
         {
             try

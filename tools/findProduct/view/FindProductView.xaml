@@ -17,7 +17,7 @@
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="../../common/view/FlatStyles.xaml"/>
+                <ResourceDictionary Source="FlatStyles.xaml"/>
                 <ResourceDictionary Source="ProductStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BoolToVis"/>

@@ -16,8 +16,8 @@
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <!-- Dùng chung bộ style với cửa sổ TikTok Keyword và POD Keyword -->
-                <ResourceDictionary Source="../../tikTok/view/TikTokStyles.xaml"/>
+                <!-- Bộ style chung cho các cửa sổ dạng bảng -->
+                <ResourceDictionary Source="KeywordStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 

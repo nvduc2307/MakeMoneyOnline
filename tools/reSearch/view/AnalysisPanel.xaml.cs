@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using ManageLogin.tools.common;
+using ManageLogin.tools.reSearch.model;
 
 namespace ManageLogin.tools.reSearch.view
 {

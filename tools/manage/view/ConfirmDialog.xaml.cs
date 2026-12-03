@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace ManageLogin.tools.common.view
+namespace ManageLogin.tools.manage.view
 {
     /// <summary>
     /// Hộp xác nhận theo đúng giao diện của ứng dụng (thay cho MessageBox mặc định của Windows).

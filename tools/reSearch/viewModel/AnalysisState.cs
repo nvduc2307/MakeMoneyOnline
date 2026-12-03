@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ManageLogin.tools.common;
+using ManageLogin.tools.reSearch.model;
 using ManageLogin.tools.reSearch.action;
 
 namespace ManageLogin.tools.reSearch.viewModel

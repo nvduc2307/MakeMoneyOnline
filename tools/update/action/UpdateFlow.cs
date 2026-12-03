@@ -10,7 +10,7 @@ namespace ManageLogin.tools.update.action
     /// </summary>
     public static class UpdateFlow
     {
-        private static UpdateManifest? _pending;
+        private static Task<string>? _download;
 
         /// <summary>Gọi sau khi vào app. Có bản mới thì hiện toast có nút "Cập nhật ngay".</summary>
         public static async Task CheckOnStartupAsync()
@@ -27,8 +27,9 @@ namespace ManageLogin.tools.update.action
                 "Cập nhật ngay",
                 () =>
                 {
-                    _pending = manifest;
-                    ToastService.Instance.Success("Bản cập nhật sẽ được cài khi bạn đóng ManageLogin.");
+                    // Tải ngay trên luồng nền (không dùng await để tránh chờ UI khi thoát); cài khi đóng app.
+                    _download = Task.Run(() => UpdateService.DownloadAsync(manifest, null));
+                    ToastService.Instance.Success("Đang tải bản cập nhật. Sẽ cài khi bạn đóng ManageLogin.");
                 },
                 title: "Có bản cập nhật mới");
         }
@@ -36,10 +37,11 @@ namespace ManageLogin.tools.update.action
         /// <summary>Gọi khi app thoát. Nếu người dùng đã bấm cập nhật thì tải và chạy bộ cài.</summary>
         public static void InstallPendingOnExit()
         {
-            if (_pending is null) return;
+            if (_download is null) return;
             try
             {
-                var path = UpdateService.DownloadAsync(_pending, null).GetAwaiter().GetResult();
+                // Nếu tải chưa xong thì chờ ở đây; luồng nền không cần UI nên không bị treo.
+                var path = _download.GetAwaiter().GetResult();
                 UpdateService.RunInstaller(path);
             }
             catch (Exception ex)

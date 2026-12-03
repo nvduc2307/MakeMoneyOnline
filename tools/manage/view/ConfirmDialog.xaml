@@ -1,5 +1,5 @@
 <Window
-    x:Class="ManageLogin.tools.common.view.ConfirmDialog"
+    x:Class="ManageLogin.tools.manage.view.ConfirmDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="ManageLogin"

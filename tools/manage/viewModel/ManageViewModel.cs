@@ -10,6 +10,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ManageLogin.tools.common;
+using ManageLogin.tools.manage.action;
 using ManageLogin.tools.manage.model;
 
 namespace ManageLogin.tools.manage.viewModel
@@ -84,26 +85,6 @@ namespace ManageLogin.tools.manage.viewModel
             _findProductWindow.Show();
         }
 
-        // ── TikTok Keyword: cửa sổ riêng, đọc hashtag thịnh hành ở Hoa Kỳ qua proxy đã cấu hình ──
-        // ── POD Keyword: cửa sổ riêng, nhờ AI gợi ý từ khóa liên quan cho áo thun POD ──
-        private const string PodKeywordKey = "pod-keyword";
-        private ManageLogin.tools.pod.view.PodKeywordView? _podKeywordWindow;
-
-        /// <summary>Mở cửa sổ POD Keyword; đang mở rồi thì đưa lên phía trước.</summary>
-        private void OpenPodKeyword()
-        {
-            if (_podKeywordWindow != null)
-            {
-                if (_podKeywordWindow.WindowState == WindowState.Minimized) _podKeywordWindow.WindowState = WindowState.Maximized;
-                _podKeywordWindow.Activate();
-                return;
-            }
-
-            _podKeywordWindow = new ManageLogin.tools.pod.view.PodKeywordView();
-            _podKeywordWindow.Closed += (_, _) => _podKeywordWindow = null;
-            _podKeywordWindow.Show();
-        }
-
         // ── Giá vàng: cửa sổ riêng, giá vàng thế giới và trong nước kèm chart theo ngày/tuần/tháng/năm ──
         private const string GoldPriceKey = "gold-price";
         private ManageLogin.tools.goldPrice.view.GoldPriceView? _goldPriceWindow;
@@ -123,24 +104,6 @@ namespace ManageLogin.tools.manage.viewModel
             _goldPriceWindow.Show();
         }
 
-        private const string TikTokKeywordKey = "tiktok-keyword";
-        private ManageLogin.tools.tikTok.view.TikTokView? _tikTokWindow;
-
-        /// <summary>Mở cửa sổ TikTok Keyword; đang mở rồi thì đưa lên phía trước.</summary>
-        private void OpenTikTokKeyword()
-        {
-            if (_tikTokWindow != null)
-            {
-                if (_tikTokWindow.WindowState == WindowState.Minimized) _tikTokWindow.WindowState = WindowState.Maximized;
-                _tikTokWindow.Activate();
-                return;
-            }
-
-            _tikTokWindow = new ManageLogin.tools.tikTok.view.TikTokView();
-            _tikTokWindow.Closed += (_, _) => _tikTokWindow = null;
-            _tikTokWindow.Show();
-        }
-
         public ManageViewModel()
         {
             NavItems = new ObservableCollection<NavItem>
@@ -149,8 +112,6 @@ namespace ManageLogin.tools.manage.viewModel
                 new() { Icon = "", Label = "Quản lý nhóm", ContentKey = "groups" },
                 new() { Icon = "", Label = "2FA", ContentKey = "2fa" },
                 new() { Icon = "", Label = "Find Product", ContentKey = FindProductKey },
-                new() { Icon = "", Label = "TikTok Keyword (US)", ContentKey = TikTokKeywordKey },
-                new() { Icon = "", Label = "POD Keyword (AI)", ContentKey = PodKeywordKey },
                 new() { Icon = "", Label = "Giá vàng", ContentKey = GoldPriceKey },
             };
 
@@ -318,20 +279,6 @@ namespace ManageLogin.tools.manage.viewModel
                 if (selected.ContentKey == FindProductKey)
                 {
                     OpenFindProduct();
-                    return;
-                }
-
-                // TikTok Keyword cũng mở cửa sổ riêng (cần WebView2 toàn màn hình), không mở tab.
-                if (selected.ContentKey == TikTokKeywordKey)
-                {
-                    OpenTikTokKeyword();
-                    return;
-                }
-
-                // POD Keyword cũng mở cửa sổ riêng, không mở tab.
-                if (selected.ContentKey == PodKeywordKey)
-                {
-                    OpenPodKeyword();
                     return;
                 }
 
@@ -936,7 +883,7 @@ namespace ManageLogin.tools.manage.viewModel
         /// <summary>Xóa phiên đã lưu rồi khởi động lại app để hiện màn hình đăng nhập.</summary>
         private static void Logout()
         {
-            if (!ManageLogin.tools.common.view.ConfirmDialog.Ask(
+            if (!ManageLogin.tools.manage.view.ConfirmDialog.Ask(
                     Application.Current.MainWindow,
                     title: "Đăng xuất",
                     message: "Bạn có chắc muốn đăng xuất?",
@@ -985,7 +932,7 @@ namespace ManageLogin.tools.manage.viewModel
             var selected = Profiles.Where(p => p.IsSelected).ToList();
             if (selected.Count == 0) return;
 
-            bool confirmed = ManageLogin.tools.common.view.ConfirmDialog.Ask(
+            bool confirmed = ManageLogin.tools.manage.view.ConfirmDialog.Ask(
                 Application.Current.MainWindow,
                 title: selected.Count == 1 ? "Xóa hồ sơ?" : $"Xóa {selected.Count} hồ sơ?",
                 message: selected.Count == 1
@@ -1158,7 +1105,7 @@ namespace ManageLogin.tools.manage.viewModel
                 if (selected.Count == 0) return;
             }
 
-            bool confirmed = ManageLogin.tools.common.view.ConfirmDialog.Ask(
+            bool confirmed = ManageLogin.tools.manage.view.ConfirmDialog.Ask(
                 Application.Current.MainWindow,
                 title: selected.Count == 1 ? "Xóa nhóm?" : $"Xóa {selected.Count} nhóm?",
                 message: selected.Count == 1

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using ManageLogin.tools.login.action;
 using ManageLogin.tools.login.model;
 
-namespace ManageLogin.tools.common
+namespace ManageLogin.tools.manage.action
 {
     /// <summary>
     /// Phân quyền theo vai trò trong lease đã được server ký (không tin tab Owner/Member trên màn đăng nhập).

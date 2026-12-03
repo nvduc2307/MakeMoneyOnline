@@ -30,6 +30,8 @@ namespace ManageLogin
                             new Uri("pack://application:,,,/app.ico"));
                 }));
             base.OnStartup(e);
+            // Người dùng đã chọn cập nhật thì bộ cài chạy sau khi app đóng.
+            Exit += (_, _) => ManageLogin.tools.update.action.UpdateFlow.InstallPendingOnExit();
             _ = StartAsync();
         }
 
@@ -38,13 +40,6 @@ namespace ManageLogin
         {
             try
             {
-                // Có bản mới thì bắt buộc cập nhật trước khi dùng app.
-                if (!await ManageLogin.tools.update.action.UpdateFlow.EnsureUpToDateAsync())
-                {
-                    Shutdown();
-                    return;
-                }
-
                 // Có phiên đã lưu thì phải hỏi máy chủ (mất vài giây): hiện cửa sổ chờ để app không trông như treo.
                 ManageLogin.tools.login.view.SplashView? splash = null;
                 if (ManageLogin.tools.login.action.AuthService.HasSavedSession())
@@ -80,6 +75,9 @@ namespace ManageLogin
                 ShutdownMode = ShutdownMode.OnMainWindowClose;
                 main.Show();
                 main.Activate();
+
+                // Kiểm tra bản mới chạy nền, không chặn việc dùng app.
+                _ = ManageLogin.tools.update.action.UpdateFlow.CheckOnStartupAsync();
             }
             catch (Exception ex)
             {

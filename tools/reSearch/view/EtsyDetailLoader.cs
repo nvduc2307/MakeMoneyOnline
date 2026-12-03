@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Windows.Media;
+using ManageLogin.tools.reSearch.action;
 using ManageLogin.tools.reSearch.model;
 using Microsoft.Web.WebView2.Wpf;
 
@@ -45,7 +46,7 @@ namespace ManageLogin.tools.reSearch.view
   });
 })()";
 
-        private const string EstimateHint = "Ước tính từ ngày và số review mới nhất, giỏ hàng, doanh số shop. Etsy không công khai doanh số từng listing.";
+        private const string EstimateHint = "Ước tính đơn 30 ngày từ số review trong 30 ngày; khi đã có khoảng 30 ngày lịch sử thì dùng đơn/review đo được của shop. Etsy không công khai doanh số từng listing.";
 
         private static readonly Dictionary<string, Detail> Cache = new();
 
@@ -209,8 +210,13 @@ namespace ManageLogin.tools.reSearch.view
             if (shopBits.Count > 0) parts.Add("Shop " + string.Join(" · ", shopBits));
             item.DetailLine = string.Join(" · ", parts);
 
-            int? carts = int.TryParse(d.Carts.TrimEnd('+'), out var c) ? c : null;
-            var estimate = EtsySalesEstimator.Estimate(reviews, reviewDates, listedDays, carts, shopSales, shopAgeMonths, today);
+            // Ghi ảnh chụp hôm nay trước, rồi mới đo: mốc so sánh là các ngày trước đó.
+            EtsySnapshotStore.Record(item.Shop, shopSales, EtsySalesEstimator.ParseCount(d.ShopReviews), item.Id, reviews, today);
+            var shopRatio = EtsySnapshotStore.ShopSalesPerReview(item.Shop);
+            var listingDelta = EtsySnapshotStore.ListingReviewsLast30(item.Id);
+            var estimate = shopRatio is { } perReview && listingDelta is { } delta
+                ? EtsySalesEstimator.Calibrated(delta, perReview)
+                : EtsySalesEstimator.FromReviewDates(reviewDates, today, shopSales, shopAgeMonths);
 
             if (estimate == null)
             {
@@ -223,11 +229,13 @@ namespace ManageLogin.tools.reSearch.view
             }
 
             var (label, color) = estimate.Mid < 5 ? ("Thấp", "#6B7280") : estimate.Mid < 30 ? ("Trung bình", "#B45309") : ("Cao", "#047857");
-            item.EstimateLine = $"30 ngày gần nhất: ~{EtsySalesEstimator.Format(estimate.Mid)} đơn " +
-                                $"(khoảng {EtsySalesEstimator.Format(estimate.Low)}–{EtsySalesEstimator.Format(estimate.High)}, tin cậy {estimate.Confidence}) · {label}";
+            item.EstimateLine = estimate.LowerBound
+                ? $"30 ngày gần nhất: ít nhất ~{EtsySalesEstimator.Format(estimate.Mid)} đơn · {label}"
+                : $"30 ngày gần nhất: ~{EtsySalesEstimator.Format(estimate.Mid)} đơn " +
+                  $"(khoảng {EtsySalesEstimator.Format(estimate.Low)}–{EtsySalesEstimator.Format(estimate.High)}, tin cậy {estimate.Confidence}) · {label}";
             item.EstimateBrush = Solid(color);
-            item.EstimateTip = $"Cơ sở: {estimate.Basis}. Mỗi review ≈ 10 đơn (giả định chưa kiểm chứng); giỏ hàng làm mức sàn; không vượt 1.5 lần trung bình tháng của shop. " +
-                               "Ngày đăng của Etsy có thể là ngày gia hạn nên app dùng ngày review. Etsy không công khai doanh số từng listing: chỉ dùng để so sánh tương đối.";
+            item.EstimateTip = $"Cơ sở: {estimate.Basis}. Etsy không công khai doanh số từng listing: chỉ dùng để so sánh tương đối. " +
+                               "Giỏ hàng hiện tại không tính vào số đơn. Ngày đăng của Etsy có thể là ngày gia hạn nên app dùng ngày review.";
             item.Est30 = estimate.Mid;
             ItemLoaded?.Invoke();   // gọi sau khi đã có đủ ngày đăng và ước tính (ReSearch lọc theo ngày, Find Product lọc/ sắp xếp)
         }

@@ -25,16 +25,9 @@ SetupIconFile=..\app.ico
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
-[Tasks]
-Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Additional icons:"
-
 [Files]
 Source: "publish\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
+; Chỉ shortcut trong Start Menu, không tạo shortcut desktop
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
-
-[Run]
-; Không dùng skipifsilent: khi cập nhật im lặng từ app, bộ cài sẽ mở lại ManageLogin sau khi xong.
-Filename: "{app}\{#AppExe}"; Description: "Launch {#AppName}"; Flags: nowait postinstall runasoriginaluser

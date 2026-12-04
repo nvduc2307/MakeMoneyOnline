@@ -1,6 +1,7 @@
 ﻿using System.Configuration;
 using System.Data;
 using System.Windows;
+using ManageLogin.tools.proxifier.action;
 
 namespace ManageLogin
 {
@@ -11,6 +12,20 @@ namespace ManageLogin
     {
         protected override void OnStartup(StartupEventArgs e)
         {
+            // Proxifier: tiến trình được nâng quyền chỉ chạy engine rồi thoát, không mở cửa sổ.
+            if (e.Args.Length == 2 && e.Args[0] == ProxifierService.EngineArg)
+            {
+                string dir = e.Args[1];
+                Shutdown(Task.Run(() => ProxifierService.RunEngine(dir)).GetAwaiter().GetResult());
+                return;
+            }
+            if (e.Args.Length == 2 && e.Args[0] == ProxifierService.SelfTestArg)
+            {
+                string dir = e.Args[1];
+                Shutdown(Task.Run(() => ProxifierService.RunSelfTest(dir)).GetAwaiter().GetResult());
+                return;
+            }
+
             // WebView2 mặc định ghi dữ liệu cạnh file exe (Program Files khi đã cài, không có quyền ghi)
             // nên không khởi tạo được trình duyệt nhúng của Find Product/Google Trends. Chuyển sang LocalAppData.
             if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER")))

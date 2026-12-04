@@ -104,6 +104,25 @@ namespace ManageLogin.tools.manage.viewModel
             _goldPriceWindow.Show();
         }
 
+        // ── Proxifier: cửa sổ riêng, bật/tắt engine ép ứng dụng đi qua proxy (chỉ admin) ──
+        private const string ProxifierKey = "proxifier";
+        private ManageLogin.tools.proxifier.view.ProxifierView? _proxifierWindow;
+
+        /// <summary>Mở cửa sổ Proxifier; đang mở rồi thì đưa lên phía trước.</summary>
+        private void OpenProxifier()
+        {
+            if (_proxifierWindow != null)
+            {
+                if (_proxifierWindow.WindowState == WindowState.Minimized) _proxifierWindow.WindowState = WindowState.Maximized;
+                _proxifierWindow.Activate();
+                return;
+            }
+
+            _proxifierWindow = new ManageLogin.tools.proxifier.view.ProxifierView();
+            _proxifierWindow.Closed += (_, _) => _proxifierWindow = null;
+            _proxifierWindow.Show();
+        }
+
         public ManageViewModel()
         {
             NavItems = new ObservableCollection<NavItem>
@@ -113,6 +132,7 @@ namespace ManageLogin.tools.manage.viewModel
                 new() { Icon = "", Label = "2FA", ContentKey = "2fa" },
                 new() { Icon = "", Label = "Find Product", ContentKey = FindProductKey },
                 new() { Icon = "", Label = "Giá vàng", ContentKey = GoldPriceKey },
+                new() { Icon = "", Label = "Proxifier", ContentKey = ProxifierKey },
             };
 
             // User (Member) chỉ thấy các tool được cấp; admin thấy đủ (xem AccessControl).
@@ -286,6 +306,13 @@ namespace ManageLogin.tools.manage.viewModel
                 if (selected.ContentKey == GoldPriceKey)
                 {
                     OpenGoldPrice();
+                    return;
+                }
+
+                // Proxifier cũng mở cửa sổ riêng, không mở tab.
+                if (selected.ContentKey == ProxifierKey)
+                {
+                    OpenProxifier();
                     return;
                 }
 

@@ -1,0 +1,73 @@
+<Window x:Class="ManageLogin.tools.proxifier.view.ProxifierView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Proxifier · Ép ứng dụng đi qua proxy"
+        Width="1180" Height="720" MinWidth="900" MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource PageBackgroundBrush}"
+        FontFamily="Segoe UI" FontSize="13">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Trạng thái và nút Bật/Tắt -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,12">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <Button x:Name="StartButton" Content="Bật" Padding="20,7" Margin="0,0,8,0" Click="Start_Click"/>
+                <Button x:Name="StopButton" Content="Tắt" Padding="20,7" Click="Stop_Click"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Proxifier" FontSize="18" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                <TextBlock x:Name="StatusText" Text="..." FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Hai nút chính và tóm tắt cấu hình hiện tại -->
+        <Grid Grid.Row="1" Margin="0,0,0,12">
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="ProxySettingsButton" Content="Setting proxy" Padding="18,9" Margin="0,0,8,0" Click="ProxySettings_Click"/>
+                <Button x:Name="ProxyRuleButton" Content="Proxy rule" Padding="18,9" Click="ProxyRule_Click"/>
+            </StackPanel>
+            <TextBlock x:Name="SummaryText" HorizontalAlignment="Right" VerticalAlignment="Center"
+                       Foreground="{StaticResource TextMutedBrush}"/>
+        </Grid>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Rule đang áp dụng (chỉnh bằng nút Proxy rule) -->
+            <DockPanel Grid.Column="0" Margin="0,0,8,0">
+                <TextBlock DockPanel.Dock="Top" Text="Rule đang áp dụng" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <Border Background="White" CornerRadius="8" BorderBrush="#E2E8F0" BorderThickness="1">
+                    <DataGrid x:Name="RulesGrid" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeaderWidth="0"
+                              BorderThickness="0" Background="Transparent">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="App" Binding="{Binding App}" Width="*"/>
+                            <DataGridTextColumn Header="IP / CIDR" Binding="{Binding Ip}" Width="120"/>
+                            <DataGridTextColumn Header="Cổng" Binding="{Binding Ports}" Width="110"/>
+                            <DataGridTextColumn Header="Đi qua" Binding="{Binding Target}" Width="2*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Border>
+            </DockPanel>
+
+            <!-- Nhật ký engine, tự cập nhật mỗi giây -->
+            <DockPanel Grid.Column="1" Margin="8,0,0,0">
+                <TextBlock DockPanel.Dock="Top" Text="Nhật ký" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <TextBox x:Name="LogBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                         TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+            </DockPanel>
+        </Grid>
+
+        <TextBlock Grid.Row="3" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}"
+                   Text="Lưu cấu hình xong thì Tắt rồi Bật lại để áp dụng. Cần WinDivert.dll và WinDivert64.sys cạnh ManageLogin.exe (xem tools\proxifier\native\README.txt)."/>
+    </Grid>
+</Window>

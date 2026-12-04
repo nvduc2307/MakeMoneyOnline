@@ -60,4 +60,10 @@
     <PackageReference Include="ScottPlot.WPF" Version="5.1.59" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- WinDivert cho Proxifier: đặt WinDivert.dll và WinDivert64.sys vào tools/proxifier/native/ (xem README.txt trong đó) -->
+    <None Include="tools/proxifier/native/WinDivert.dll" Condition="Exists('tools/proxifier/native/WinDivert.dll')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="tools/proxifier/native/WinDivert64.sys" Condition="Exists('tools/proxifier/native/WinDivert64.sys')" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
